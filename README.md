@@ -10,7 +10,7 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 
 ## Features
 
-- Hide and activate displays. Resolution, refresh rate, HDR and position come back as they were. Windows keeps the color profile of each display.
+- Hide and activate displays. Resolution, refresh rate, HDR and position come back as they were. Color profiles are left to Windows, see [Known limitations](#known-limitations).
 - Switch to a single display with one click, e.g. only the TV.
 - Save configurations and apply them from the window, the tray or with a shortcut.
 - See which sound output Windows uses with each configuration, and which displays support Dolby Vision.
@@ -33,6 +33,18 @@ Get the `.exe` from Releases and put it in a folder where it can stay. The file 
 - **Configurations:** set up your displays, choose **Save configuration** and give it a name. The `...` menu lets you update it or set a shortcut.
 - **Tray:** closing the window keeps the app running in the tray. The guard works only while the app runs, so turn on **Start with Windows** in Settings.
 - **Report a problem:** open **Settings > Activity log**, choose **Copy report** and paste it into an issue. The report has no serial numbers and no user name.
+
+## Known limitations
+
+**Windows can mix up color profiles while a display is hidden.** Two displays may share one HDR or ICC profile, and changing it for one changes it for the other.
+
+Windows assigns a profile to an output of the graphics card and uses the first monitor it lists there. A display that is hidden but still connected is listed on every output, in the order in which the displays were connected. If the hidden display was connected first, the others get its profile. This does not depend on how the display is turned off, so DisplayUnplug cannot prevent it. The app never changes color profiles, and the profiles saved for the other displays are not lost.
+
+What helps:
+
+- Change color profiles only while all displays are active.
+- Unplug the cable of the hidden display for a few seconds. It should then be listed last, until the other displays reconnect, e.g. after sleep.
+- If your monitors have a setting such as **DisplayPort Deep Sleep**, turning it off may keep them from reconnecting after sleep.
 
 ## If your screen goes black
 
