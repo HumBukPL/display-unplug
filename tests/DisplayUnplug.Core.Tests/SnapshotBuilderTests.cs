@@ -49,7 +49,7 @@ public class SnapshotBuilderTests
 
         Assert.Equal(["path2", "path1", "path3"], displays.Select(d => d.DevicePath));
         Assert.True(displays[0].IsPrimary);
-        Assert.Equal(new DisplayMode(3840, 0, 1080, 1920, new RefreshRate(143981, 1000), Rotation.Portrait), displays[1].Mode);
+        Assert.Equal(new DisplayMode(3840, 0, 1080, 1920, new RefreshRate(143981, 1000), Rotation.Portrait, 0, 0, 0), displays[1].Mode);
         Assert.Equal("HDMI", displays[1].Connector);
         Assert.False(displays[2].IsActive);
         Assert.False(displays[2].IsPrimary);

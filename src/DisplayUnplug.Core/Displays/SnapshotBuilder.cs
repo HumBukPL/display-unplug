@@ -5,13 +5,13 @@ namespace DisplayUnplug.Core.Displays;
 
 internal readonly record struct TargetId(int AdapterHigh, uint AdapterLow, uint Id);
 
-internal sealed record TargetDetails(string DevicePath, string Name, HdrState? Hdr);
+internal sealed record TargetDetails(string DevicePath, string Name, HdrState? Hdr, EdidIdentity? Edid = null);
 
 /// <summary>Turns raw QueryDisplayConfig output into a snapshot. No system calls.</summary>
 internal static class SnapshotBuilder
 {
     // Value of a 16-bit mode index when the path has no mode.
-    private const ushort InvalidModeIndex = 0xFFFF;
+    internal const ushort InvalidModeIndex = 0xFFFF;
 
     public static DisplaySnapshot Build(
         ReadOnlySpan<DISPLAYCONFIG_PATH_INFO> paths,
@@ -38,7 +38,8 @@ internal static class SnapshotBuilder
                 details.Name,
                 ConnectorName(path.targetInfo.outputTechnology),
                 IsActive(path) ? ReadMode(path, modes) : null,
-                details.Hdr));
+                details.Hdr,
+                details.Edid));
         }
 
         // Active displays from left to right, then inactive ones.
@@ -53,7 +54,7 @@ internal static class SnapshotBuilder
     public static TargetId KeyOf(DISPLAYCONFIG_PATH_TARGET_INFO target) =>
         new(target.adapterId.HighPart, target.adapterId.LowPart, target.id);
 
-    private static bool IsActive(DISPLAYCONFIG_PATH_INFO path) => (path.flags & PInvoke.DISPLAYCONFIG_PATH_ACTIVE) != 0;
+    internal static bool IsActive(DISPLAYCONFIG_PATH_INFO path) => (path.flags & PInvoke.DISPLAYCONFIG_PATH_ACTIVE) != 0;
 
     private static DisplayMode ReadMode(DISPLAYCONFIG_PATH_INFO path, ReadOnlySpan<DISPLAYCONFIG_MODE_INFO> modes)
     {
@@ -78,7 +79,39 @@ internal static class SnapshotBuilder
             (int)width,
             (int)height,
             new RefreshRate(refresh.Numerator, refresh.Denominator),
-            rotation);
+            rotation,
+            (int)path.targetInfo.scaling,
+            (int)source.pixelFormat,
+            (int)path.targetInfo.scanLineOrdering,
+            ReadSignal(path, modes),
+            ReadImage(path, modes));
+    }
+
+    private static SignalInfo? ReadSignal(DISPLAYCONFIG_PATH_INFO path, ReadOnlySpan<DISPLAYCONFIG_MODE_INFO> modes)
+    {
+        var index = path.targetInfo.targetModeInfoIdx;
+        if (index >= modes.Length || modes[index].infoType != DISPLAYCONFIG_MODE_INFO_TYPE.DISPLAYCONFIG_MODE_INFO_TYPE_TARGET)
+            return null;
+
+        var s = modes[index].Anonymous.targetMode.targetVideoSignalInfo;
+        return new SignalInfo(
+            s.pixelRate,
+            new RefreshRate(s.hSyncFreq.Numerator, s.hSyncFreq.Denominator),
+            new RefreshRate(s.vSyncFreq.Numerator, s.vSyncFreq.Denominator),
+            s.activeSize.cx, s.activeSize.cy, s.totalSize.cx, s.totalSize.cy,
+            s.Anonymous.videoStandard, (int)s.scanLineOrdering);
+    }
+
+    private static DesktopImage? ReadImage(DISPLAYCONFIG_PATH_INFO path, ReadOnlySpan<DISPLAYCONFIG_MODE_INFO> modes)
+    {
+        var index = path.targetInfo.desktopModeInfoIdx;
+        if (index >= modes.Length || modes[index].infoType != DISPLAYCONFIG_MODE_INFO_TYPE.DISPLAYCONFIG_MODE_INFO_TYPE_DESKTOP_IMAGE)
+            return null;
+
+        var i = modes[index].Anonymous.desktopImageInfo;
+        return new DesktopImage(i.PathSourceSize.x, i.PathSourceSize.y,
+            new RectI(i.DesktopImageRegion.left, i.DesktopImageRegion.top, i.DesktopImageRegion.right, i.DesktopImageRegion.bottom),
+            new RectI(i.DesktopImageClip.left, i.DesktopImageClip.top, i.DesktopImageClip.right, i.DesktopImageClip.bottom));
     }
 
     private static string ConnectorName(DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY technology) => technology switch
