@@ -12,12 +12,13 @@ namespace DisplayUnplug.Core.Guard;
 /// <param name="FallbackUsed">The user worked on the fallback displays.</param>
 /// <param name="AskedAbout">Display the user was already asked about.</param>
 /// <param name="AfterCrash">First check, and the last session did not end cleanly.</param>
+/// <param name="Enforce">False when the guard is off: hide nothing, only turn on what the user asked for.</param>
 public sealed record GuardInput(
     DisplayState State, DisplaySnapshot Now, DisplaySnapshot? Before, DateTimeOffset Time, bool SystemCause,
     IReadOnlyDictionary<string, DateTimeOffset> ConnectedSince,
     IReadOnlyList<GuardCorrection> Corrections,
     IReadOnlySet<string> Fallback, bool FallbackUsed,
-    string? AskedAbout = null, bool AfterCrash = false);
+    string? AskedAbout = null, bool AfterCrash = false, bool Enforce = true);
 
 public sealed record GuardCorrection(string DevicePath, DateTimeOffset Time, bool SystemCause);
 
@@ -42,16 +43,18 @@ public static class GuardPolicy
     public static GuardDecision Decide(GuardInput input)
     {
         var (state, now, before) = (input.State, input.Now, input.Before);
-        if (!now.Active.Any()) return Nothing(state, "No active display");
 
-        // 1. Displays that should be on but vanished.
-        if (before is not null)
+        // 1. Displays that should be on but vanished. Also when nothing is on: Windows may need a moment to turn on others.
+        if (before is not null && input.Enforce)
         {
             state = state.Change(d => !d.Hidden && before.IsActive(d.DevicePath) && !now.IsConnected(d.DevicePath)
                 ? d with { ActivatePending = true, LostAt = input.Time } : d);
         }
 
-        var hiddenOn = state.Displays.Where(d => d.Hidden && now.IsActive(d.DevicePath)).Select(d => d.DevicePath).ToList();
+        if (!now.Active.Any() && !state.Displays.Any(d => d.ActivatePending && now.IsConnected(d.DevicePath)))
+            return Nothing(state, "No active display");
+
+        var hiddenOn = state.Displays.Where(d => input.Enforce && d.Hidden && now.IsActive(d.DevicePath)).Select(d => d.DevicePath).ToList();
         if (input.AfterCrash && hiddenOn.Count > 0 && now.Displays.All(d => d.IsActive))
             return Accept(state, hiddenOn, "Everything was on after a crash");
 

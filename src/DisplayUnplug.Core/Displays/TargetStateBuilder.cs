@@ -12,12 +12,13 @@ internal static class TargetStateBuilder
 
     /// <param name="available">Everything returned by QueryDisplayConfig for all paths.</param>
     /// <param name="items">Displays to turn on. All other displays are turned off by leaving them out.</param>
-    public static (DISPLAYCONFIG_PATH_INFO[] Paths, DISPLAYCONFIG_MODE_INFO[] Modes) Build(
+    /// <returns>Null when the graphics card has no free source for a display.</returns>
+    public static (DISPLAYCONFIG_PATH_INFO[] Paths, DISPLAYCONFIG_MODE_INFO[] Modes)? Build(
         ReadOnlySpan<DISPLAYCONFIG_PATH_INFO> available,
         IReadOnlyList<(TargetId Target, DisplayMode? Mode)> items,
         bool topologyOnly)
     {
-        var chosen = ChoosePaths(available, items.Select(i => i.Target).ToList());
+        if (ChoosePaths(available, items.Select(i => i.Target).ToList()) is not { } chosen) return null;
         var modes = new List<DISPLAYCONFIG_MODE_INFO>();
         for (var i = 0; i < chosen.Length; i++)
         {
@@ -39,7 +40,7 @@ internal static class TargetStateBuilder
     }
 
     /// <summary>Picks one path per target so that every display on an adapter has its own source.</summary>
-    private static DISPLAYCONFIG_PATH_INFO[] ChoosePaths(ReadOnlySpan<DISPLAYCONFIG_PATH_INFO> available, List<TargetId> targets)
+    private static DISPLAYCONFIG_PATH_INFO[]? ChoosePaths(ReadOnlySpan<DISPLAYCONFIG_PATH_INFO> available, List<TargetId> targets)
     {
         var chosen = new DISPLAYCONFIG_PATH_INFO?[targets.Count];
         var usedSources = new HashSet<(int, uint, uint)>();
@@ -59,7 +60,7 @@ internal static class TargetStateBuilder
             }
         }
 
-        return chosen.Select(p => p ?? throw new InvalidOperationException("No free source for a display.")).ToArray();
+        return chosen.All(p => p is not null) ? chosen.Select(p => p!.Value).ToArray() : null;
     }
 
     private static void AddModes(ref DISPLAYCONFIG_PATH_INFO path, DisplayMode mode, List<DISPLAYCONFIG_MODE_INFO> modes)

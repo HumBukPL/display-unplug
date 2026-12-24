@@ -34,7 +34,7 @@ public class TargetStateBuilderTests
     public void Modes_survive_a_round_trip_including_rotation()
     {
         var available = Available((0, 10), (1, 11));
-        var (paths, modes) = TargetStateBuilder.Build(available, [(Id(11), Wide), (Id(12), Portrait)], topologyOnly: false);
+        var (paths, modes) = TargetStateBuilder.Build(available, [(Id(11), Wide), (Id(12), Portrait)], topologyOnly: false)!.Value;
 
         var result = SnapshotBuilder.Build(paths, modes, t => new TargetDetails($"{t.id}", "", null));
         Assert.Equal(Wide, result.Find("11")!.Mode);
@@ -49,7 +49,7 @@ public class TargetStateBuilderTests
     public void Every_display_has_its_own_source_and_active_ones_keep_theirs()
     {
         var available = Available((2, 10), (0, 11));
-        var (paths, _) = TargetStateBuilder.Build(available, [(Id(12), Wide), (Id(11), Wide), (Id(10), Wide)], topologyOnly: false);
+        var (paths, _) = TargetStateBuilder.Build(available, [(Id(12), Wide), (Id(11), Wide), (Id(10), Wide)], topologyOnly: false)!.Value;
         Assert.Equal(3, paths.Select(p => p.sourceInfo.id).Distinct().Count());
         Assert.Equal(0u, paths[1].sourceInfo.id);
         Assert.Equal(2u, paths[2].sourceInfo.id);
@@ -58,7 +58,7 @@ public class TargetStateBuilderTests
     [Fact]
     public void Topology_has_no_modes_and_separate_clone_groups()
     {
-        var (paths, modes) = TargetStateBuilder.Build(Available((0, 10)), [(Id(10), null), (Id(11), null)], topologyOnly: true);
+        var (paths, modes) = TargetStateBuilder.Build(Available((0, 10)), [(Id(10), null), (Id(11), null)], topologyOnly: true)!.Value;
         Assert.Empty(modes);
         Assert.All(paths, p => Assert.Equal(0xFFFF, p.sourceInfo.sourceModeInfoIdx));
         Assert.Equal([0, 1], paths.Select(p => (int)p.sourceInfo.cloneGroupId));

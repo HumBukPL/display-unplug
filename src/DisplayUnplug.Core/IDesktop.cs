@@ -8,8 +8,11 @@ namespace DisplayUnplug.Core;
 /// <summary>What the user is doing right now.</summary>
 public interface IDesktop
 {
-    /// <summary>A fullscreen game runs, so its resolution may be temporary and notifications must wait.</summary>
+    /// <summary>A game has the display for itself, so the resolution may be temporary.</summary>
     bool GameRunning { get; }
+
+    /// <summary>Any fullscreen app, also a borderless game. Notifications must wait.</summary>
+    bool FullscreenApp { get; }
 
     /// <summary>Last mouse or keyboard input.</summary>
     DateTimeOffset LastInput { get; }
@@ -20,6 +23,10 @@ public sealed class WindowsDesktop : IDesktop
     public bool GameRunning =>
         PInvoke.SHQueryUserNotificationState(out var state).Succeeded
         && state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN;
+
+    public bool FullscreenApp =>
+        PInvoke.SHQueryUserNotificationState(out var state).Succeeded
+        && state is QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN or QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY;
 
     public DateTimeOffset LastInput
     {

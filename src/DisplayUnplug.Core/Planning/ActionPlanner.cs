@@ -32,7 +32,7 @@ public static class ActionPlanner
     public static ActionPlan Plan(DisplayAction action, DisplayState state, DisplaySnapshot now)
     {
         var active = now.Active.Select(d => d.DevicePath).ToList();
-        var primary = now.Primary?.DevicePath ?? active.FirstOrDefault() ?? "";
+        var primary = now.Primary?.DevicePath ?? active.FirstOrDefault() ?? state.PreferredPrimary ?? "";
         switch (action)
         {
             case DisplayAction.Hide(var path):
@@ -77,7 +77,7 @@ public static class ActionPlanner
             {
                 var rest = active.Except(paths).ToList();
                 if (rest.Count == 0) return Refuse(state, "last-display", "These displays must stay on", "At least one display must stay active.");
-                var rules = state.Change(d => paths.Contains(d.DevicePath) ? d with { Hidden = true } : d);
+                var rules = state.Change(d => paths.Contains(d.DevicePath) ? d with { Hidden = true, ActivatePending = false, LostAt = null } : d);
                 var hidesPrimary = paths.Contains(primary);
                 return Create(rules, now, rest, hidesPrimary ? Nearest(state, primary, rest) : primary, confirm: hidesPrimary, setsPrimary: hidesPrimary);
             }
@@ -121,6 +121,12 @@ public static class ActionPlanner
                 "None of its active displays is connected. Nothing was changed.");
         }
 
+        // A display the user removed from the list is known again.
+        state = state with
+        {
+            Displays = [.. state.Displays, .. configuration.Displays.Where(d => state.Find(d.DevicePath) is null)
+                .Select(d => new KnownDisplay(d.DevicePath, null, d.Name, "", d.Canvas))],
+        };
         var rules = state.Change(d => !wanted.TryGetValue(d.DevicePath, out var c) ? d : d with
         {
             Hidden = !c.Active,
@@ -143,19 +149,22 @@ public static class ActionPlanner
     private static ActionPlan Create(DisplayState state, DisplaySnapshot now, IEnumerable<string> active, string primary,
         bool confirm, bool setsPrimary = false, IReadOnlySet<string>? useSaved = null)
     {
+        var target = active.ToList();
+        if (target.Count == 0) return Refuse(state, "no-display", "No display is connected", "Check the cables and try again.");
+        if (!target.Contains(primary)) primary = target[0];
         if (setsPrimary) state = state with { PreferredPrimary = primary };
-        var goal = StateTracker.Goal(state, now, active, primary, useSaved);
+        var goal = StateTracker.Goal(state, now, target, primary, useSaved);
 
         // An active display may still be switched off, so a new primary is a risk only if it was not on before.
-        var risky = confirm || !now.IsActive(primary);
+        var risky = now.Active.Any() && (confirm || !now.IsActive(primary));
         return IsAlreadyDone(goal, now) ? new(state, null, false) : new(state, goal, risky);
     }
 
-    private static bool IsAlreadyDone(LayoutGoal goal, DisplaySnapshot now)
+    internal static bool IsAlreadyDone(LayoutGoal goal, DisplaySnapshot now)
     {
         if (now.Primary?.DevicePath != goal.Primary || now.Active.Count() != goal.Items.Count) return false;
         if (goal.Items.Any(i => !now.IsActive(i.DevicePath) || i.Mode is null)) return false;
-        var positions = LayoutPlanner.Arrange(goal.Items.Select(i =>
+        var positions = goal.Exact ? goal.Items.ToDictionary(i => i.DevicePath, i => new PointI(i.Mode!.X, i.Mode.Y)) : LayoutPlanner.Arrange(goal.Items.Select(i =>
             new LayoutRect(i.DevicePath, i.Canvas.X, i.Canvas.Y, i.Mode!.Width, i.Mode.Height)).ToList(), goal.Primary);
         return goal.Items.All(i => now.Find(i.DevicePath) is { Mode: { } mode } display
             && LayoutApplier.SameMode(i.Mode! with { X = positions[i.DevicePath].X, Y = positions[i.DevicePath].Y }, mode)

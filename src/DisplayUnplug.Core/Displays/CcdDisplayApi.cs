@@ -15,13 +15,27 @@ public sealed class CcdDisplayApi : IDisplayApi
         QUERY_DISPLAY_CONFIG_FLAGS.QDC_ALL_PATHS | QUERY_DISPLAY_CONFIG_FLAGS.QDC_VIRTUAL_MODE_AWARE;
 
     private const int MaxQueryAttempts = 10;
+    private const int MaxReadAttempts = 3;
+    private const int ReadRetryDelay = 100;
 
     private readonly ConcurrentDictionary<string, EdidIdentity?> _edids = new();
 
     public DisplaySnapshot Read()
     {
-        var (paths, modes) = Query();
-        return SnapshotBuilder.Build(paths, modes, GetDetails);
+        // A display can disappear between the list and the question about its name.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var (paths, modes) = Query();
+                return SnapshotBuilder.Build(paths, modes, GetDetails);
+            }
+            catch (Exception e) when (e is InvalidDataException or Win32Exception { NativeErrorCode: not (int)WIN32_ERROR.ERROR_ACCESS_DENIED })
+            {
+                if (attempt == MaxReadAttempts) throw e as Win32Exception ?? new Win32Exception((int)WIN32_ERROR.ERROR_GEN_FAILURE, e.Message);
+                Thread.Sleep(ReadRetryDelay);
+            }
+        }
     }
 
     public int Apply(IReadOnlyList<LayoutItem> items, ApplyMode mode, bool validateOnly)
@@ -36,7 +50,7 @@ public sealed class CcdDisplayApi : IDisplayApi
 
         var wanted = items.Select(i => (SnapshotBuilder.KeyOf(targets[i.DevicePath].targetInfo), i.Mode)).ToList();
         var topologyOnly = mode is ApplyMode.Topology or ApplyMode.TopologyWithoutDatabase;
-        var (paths, modes) = TargetStateBuilder.Build(available, wanted, topologyOnly);
+        if (TargetStateBuilder.Build(available, wanted, topologyOnly) is not var (paths, modes)) return (int)WIN32_ERROR.ERROR_BAD_CONFIGURATION;
 
         // SDC_SAVE_TO_DATABASE is only valid together with SDC_APPLY.
         var flags = SET_DISPLAY_CONFIG_FLAGS.SDC_VIRTUAL_MODE_AWARE

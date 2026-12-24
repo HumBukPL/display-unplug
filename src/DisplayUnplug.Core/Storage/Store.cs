@@ -37,13 +37,29 @@ public sealed class Store
         if (!File.Exists(path)) return null;
         try
         {
-            if (JsonSerializer.Deserialize(File.ReadAllText(path), type) is { } value && isValid(value)) return value;
+            if (JsonSerializer.Deserialize(ReadText(path), type) is { } value && isValid(value)) return value;
         }
         catch (JsonException) { }
 
         File.Move(path, path + ".bak", overwrite: true);
         WasReset = true;
         return null;
+    }
+
+    /// <summary>A backup program or antivirus may hold the file for a moment.</summary>
+    private static string ReadText(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     private void Save<T>(string name, T value, JsonTypeInfo<T> type)

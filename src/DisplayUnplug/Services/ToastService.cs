@@ -34,7 +34,7 @@ internal sealed class ToastService
     private void ShowNext()
     {
         if (_open is not null) return;
-        var wait = _waiting.Count > 0 && _desktop.GameRunning;
+        var wait = _waiting.Count > 0 && _desktop.FullscreenApp;
 
         // The timer runs only while something waits.
         _afterGame.IsEnabled = wait;

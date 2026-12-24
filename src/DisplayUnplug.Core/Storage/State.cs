@@ -37,6 +37,9 @@ public sealed record DisplayState(
 
     public KnownDisplay? Find(string devicePath) => Displays.FirstOrDefault(d => d.DevicePath == devicePath);
 
+    /// <summary>The same displays with the same rules and settings.</summary>
+    public bool SameAs(DisplayState other) => PreferredPrimary == other.PreferredPrimary && Displays.SequenceEqual(other.Displays);
+
     public DisplayState Change(Func<KnownDisplay, KnownDisplay> change) => this with { Displays = Displays.Select(change).ToList() };
 
     public DisplayState Change(string devicePath, Func<KnownDisplay, KnownDisplay> change) =>

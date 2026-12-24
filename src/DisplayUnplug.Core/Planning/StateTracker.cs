@@ -41,7 +41,9 @@ public static class StateTracker
         renamed = moved;
         var primary = state.PreferredPrimary;
         if (primary is not null && moved.TryGetValue(primary, out var newPrimary)) primary = newPrimary;
-        var result = state with { Displays = known, PreferredPrimary = primary };
+        var applied = moved.Count == 0 ? state.LastApplied
+            : state.LastApplied?.ToDictionary(p => moved.GetValueOrDefault(p.Key, p.Key), p => p.Value);
+        var result = state with { Displays = known, PreferredPrimary = primary, LastApplied = applied };
         return moved.Count > 0 ? result : CopyUserPositions(result, now);
     }
 
@@ -79,7 +81,10 @@ public static class StateTracker
             if (applied.Count != active.Count || !active.All(d => applied.ContainsKey(d.DevicePath))) return state;
             var origin = applied[primary.DevicePath];
             if (active.All(d => new PointI(applied[d.DevicePath].X - origin.X, applied[d.DevicePath].Y - origin.Y) == new PointI(d.Mode!.X, d.Mode.Y)))
-                return state;
+            {
+                // Nothing moved, but another display may have been made primary.
+                return origin == default ? state : state with { LastApplied = Positions(now), PreferredPrimary = primary.DevicePath };
+            }
         }
 
         var anchor = state.Find(primary.DevicePath)!.Canvas;
@@ -93,7 +98,8 @@ public static class StateTracker
     /// <summary>Remembers the settings of active displays, so they can come back after hiding.</summary>
     public static DisplayState Capture(DisplayState state, DisplaySnapshot now, Func<string, ColorProfiles?> readProfiles) =>
         state.Change(k => now.Find(k.DevicePath) is { Mode: { } mode } display
-            ? k with { LastSettings = new SavedSettings(mode, display.Hdr is { Supported: true } h ? h.Enabled : null, readProfiles(k.DevicePath)) }
+            ? k with { LastSettings = new SavedSettings(mode, display.Hdr is { Supported: true } h ? h.Enabled : null,
+                readProfiles(k.DevicePath) ?? k.LastSettings?.Profiles) }
             : k);
 
     /// <summary>The goal that turns on exactly these displays with their own settings.</summary>
@@ -115,6 +121,6 @@ public static class StateTracker
         var active = now.Active.ToList();
         return new LayoutGoal(active.Select(d => new GoalItem(d.DevicePath, d.Name, new(d.Mode!.X, d.Mode.Y), d.Mode,
             d.Hdr is { Supported: true } h ? h.Enabled : null, state.Find(d.DevicePath)?.LastSettings?.Profiles)).ToList(),
-            (now.Primary ?? active[0]).DevicePath, Exact: true);
+            (now.Primary ?? active.FirstOrDefault())?.DevicePath ?? "", Exact: true);
     }
 }

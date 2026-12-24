@@ -46,6 +46,7 @@ internal sealed class FakeClock : IClock
 internal sealed class FakeDesktop : IDesktop
 {
     public bool GameRunning { get; set; }
+    public bool FullscreenApp { get; set; }
     public DateTimeOffset LastInput { get; set; }
 }
 

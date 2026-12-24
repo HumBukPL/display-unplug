@@ -33,6 +33,14 @@ public sealed class SimulatedDisplayApi : IDisplayApi
     /// <summary>Displays that never turn on although the call succeeds.</summary>
     public HashSet<string> Stubborn { get; } = [];
 
+    /// <summary>How many reads fail, as they can while Windows is switching.</summary>
+    public int FailingReads { get; set; }
+
+    /// <summary>Reads that work before the failing ones.</summary>
+    public int ReadsBeforeFailure { get; set; }
+
+    public bool ColorFails { get; set; }
+
     public event Action? Changed;
 
     public void Add(string path, string name, string connector, int width, int height, double hz,
@@ -90,6 +98,12 @@ public sealed class SimulatedDisplayApi : IDisplayApi
     {
         lock (_lock)
         {
+            if (ReadsBeforeFailure > 0) ReadsBeforeFailure--;
+            else if (FailingReads > 0)
+            {
+                FailingReads--;
+                throw new System.ComponentModel.Win32Exception(31);
+            }
             if (_late is { Count: > 0 } late) return late.Dequeue();
             return Snapshot();
         }
@@ -129,6 +143,7 @@ public sealed class SimulatedDisplayApi : IDisplayApi
 
     public ColorProfiles? ReadColorProfiles(string devicePath)
     {
+        if (ColorFails) throw new System.ComponentModel.Win32Exception(31);
         lock (_lock) return Get(devicePath) is { Info.IsActive: true } device ? device.Profiles : null;
     }
 

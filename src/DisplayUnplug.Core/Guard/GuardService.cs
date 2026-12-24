@@ -13,8 +13,7 @@ public sealed class GuardService
     private static readonly TimeSpan InputCheckInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan WakeInput = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan SwitchOffInput = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
-    private const int MaxFailures = 3;
+    private static readonly TimeSpan[] RetryDelays = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
 
     private readonly DisplayCoordinator _coordinator;
     private readonly IClock _clock;
@@ -32,6 +31,7 @@ public sealed class GuardService
     private string? _askedAbout;
     private bool _afterCrash;
     private bool _confirming;
+    private bool _causeWhileConfirming;
     private bool _watchingInput;
     private int _failures;
     private int _waiting;
@@ -50,7 +50,10 @@ public sealed class GuardService
         var confirming = _coordinator.View.ConfirmUntil is not null;
         var ended = _confirming && !confirming;
         _confirming = confirming;
-        if (ended) _ = NotifyAsync(systemCause: true);
+        if (!ended) return;
+        var cause = _causeWhileConfirming;
+        _causeWhileConfirming = false;
+        _ = NotifyAsync(cause);
     }
 
     /// <summary>When off, new displays are still noticed but nothing is changed.</summary>
@@ -71,8 +74,10 @@ public sealed class GuardService
 
     public Task PauseAsync(bool paused)
     {
-        if (Paused == paused) return Task.CompletedTask;
+        // The end of a pause always counts: the app may have started on a locked screen.
+        if (Paused && paused) return Task.CompletedTask;
         Paused = paused;
+        _retryAfter = DateTimeOffset.MinValue;
         return paused ? Task.CompletedTask : NotifyAsync(systemCause: true);
     }
 
@@ -83,7 +88,7 @@ public sealed class GuardService
         if (systemCause)
         {
             _lastCause = _clock.Now;
-            _failures = 0;
+            if (_confirming) _causeWhileConfirming = true;
         }
 
         // One waiting check is enough: it reads the newest state anyway.
@@ -116,7 +121,12 @@ public sealed class GuardService
                     return null;
                 }
 
-                TrackConnections(now, time);
+                if (TrackConnections(now, time))
+                {
+                    _failures = 0;
+                    _retryAfter = DateTimeOffset.MinValue;
+                }
+
                 // Off means no corrections, but "turn on when connected" was asked for by the user.
                 if (!Enabled && !state.Displays.Any(d => d.ActivatePending && d.LostAt is null && now.IsConnected(d.DevicePath)))
                 {
@@ -134,16 +144,17 @@ public sealed class GuardService
                 return decision;
             }).ConfigureAwait(false);
 
+            if (result == false)
+            {
+                // Then wait for the next event. A change of connected displays starts from the beginning.
+                var delay = RetryDelays[Math.Min(_failures, RetryDelays.Length - 1)];
+                _retryAfter = _clock.Now + delay;
+                again = _failures++ < RetryDelays.Length ? delay : null;
+                return;
+            }
             if (decision is null || input is null) return;
             _afterCrash = false;
             again = decision.CheckAgainIn;
-            if (result == false)
-            {
-                _failures++;
-                _retryAfter = _clock.Now + RetryDelay;
-                again = _failures < MaxFailures ? RetryDelay : null;
-                return;
-            }
             Remember(decision, input);
         }
         finally
@@ -170,7 +181,7 @@ public sealed class GuardService
             && first <= _connectedSince.GetValueOrDefault(d.DevicePath, time) - WakeInput);
         return new GuardInput(state, now, _before, time, cause,
             new Dictionary<string, DateTimeOffset>(_connectedSince), _corrections.ToList(),
-            _fallback, used, _askedAbout, _afterCrash);
+            _fallback, used, _askedAbout, _afterCrash, Enabled);
     }
 
     private void Remember(GuardDecision decision, GuardInput input)
@@ -202,12 +213,15 @@ public sealed class GuardService
         if (decision.AskAbout is not null) ReturnedAfterAbsence?.Invoke(decision.AskAbout);
     }
 
-    private void TrackConnections(DisplaySnapshot now, DateTimeOffset time)
+    /// <returns>True when a display was connected or disconnected since the last check.</returns>
+    private bool TrackConnections(DisplaySnapshot now, DateTimeOffset time)
     {
         var connected = Paths(now);
+        var changed = !connected.SetEquals(_connectedSince.Keys);
         foreach (var path in connected) _connectedSince.TryAdd(path, time);
         foreach (var path in _connectedSince.Keys.Where(p => !connected.Contains(p)).ToList()) _connectedSince.Remove(path);
         if (_askedAbout is not null && !connected.Contains(_askedAbout)) _askedAbout = null;
+        return changed;
     }
 
     /// <summary>Remembers which hidden displays are on only because the right one is gone.</summary>

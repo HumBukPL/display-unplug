@@ -66,8 +66,16 @@ public sealed class LayoutApplier(IDisplayApi api, IClock clock, FileLog? log)
                 if (match == Match.Wrong) continue;
             }
 
-            RestoreColor(goal, now, operation);
-            now = api.Read();
+            // The layout is right by now, so nothing here may cause a rollback.
+            try
+            {
+                RestoreColor(goal, now, operation);
+                now = api.Read();
+            }
+            catch (Win32Exception e)
+            {
+                log?.Write(LogLevel.Warning, "color", "Colors could not be checked", new() { ["error"] = e.Message }, operation);
+            }
             return new(ApplyStatus.Applied, true, now, Differences(goal, now));
         }
         return new(ApplyStatus.Rejected, changed, null, []);
@@ -145,10 +153,17 @@ public sealed class LayoutApplier(IDisplayApi api, IClock clock, FileLog? log)
         var started = clock.Now;
         while (true)
         {
-            var now = api.Read();
-            var match = Check(goal, now);
             var waited = clock.Now - started;
-            if (match == Match.Full || waited >= (match == Match.Wrong ? SettleTimeout : SoftTimeout)) return (match, now);
+            try
+            {
+                var now = api.Read();
+                var match = Check(goal, now);
+                if (match == Match.Full || waited >= (match == Match.Wrong ? SettleTimeout : SoftTimeout)) return (match, now);
+            }
+            catch (Win32Exception) when (waited < SettleTimeout)
+            {
+                // Reading can fail while Windows is switching.
+            }
             await clock.Delay(CheckInterval).ConfigureAwait(false);
         }
     }
