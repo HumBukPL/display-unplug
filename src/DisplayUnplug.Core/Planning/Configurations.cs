@@ -6,11 +6,11 @@ namespace DisplayUnplug.Core.Planning;
 public static class Configurations
 {
     /// <summary>Stores the current state of every connected display.</summary>
-    public static Configuration Create(Guid id, string name, DisplayState state, DisplaySnapshot now, string? shortcut = null) =>
+    public static Configuration Create(Guid id, string name, DisplayState state, DisplaySnapshot now, string? shortcut = null, string? audio = null) =>
         new(id, name, now.Primary?.DevicePath ?? now.Active.First().DevicePath,
             state.Displays.Where(d => now.IsConnected(d.DevicePath))
                 .Select(d => new ConfigurationDisplay(d.DevicePath, d.Name, now.IsActive(d.DevicePath), d.Canvas, d.LastSettings)).ToList(),
-            shortcut);
+            shortcut, audio);
 
     /// <summary>"Configuration 1", "Configuration 2" and so on, never one that is already used.</summary>
     public static string NextName(IEnumerable<Configuration> existing)

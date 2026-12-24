@@ -19,6 +19,7 @@ public static class DisplayLogData
             ["refresh"] = d.Mode is { } r ? $"{r.Refresh.Numerator}/{r.Refresh.Denominator}" : null,
             ["rotation"] = d.Mode?.Rotation.ToString(),
             ["hdr"] = d.Hdr is { } h ? (h.Enabled ? "on" : h.Supported ? "off" : "unsupported") : null,
+            ["dolbyVision"] = d.DolbyVision,
         }).ToArray()),
     };
 }

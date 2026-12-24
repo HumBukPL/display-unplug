@@ -5,7 +5,7 @@ namespace DisplayUnplug.Core.Displays;
 
 internal readonly record struct TargetId(int AdapterHigh, uint AdapterLow, uint Id);
 
-internal sealed record TargetDetails(string DevicePath, string Name, HdrState? Hdr, EdidIdentity? Edid = null);
+internal sealed record TargetDetails(string DevicePath, string Name, HdrState? Hdr, EdidIdentity? Edid = null, bool DolbyVision = false);
 
 /// <summary>Turns raw QueryDisplayConfig output into a snapshot. No system calls.</summary>
 internal static class SnapshotBuilder
@@ -39,7 +39,8 @@ internal static class SnapshotBuilder
                 ConnectorName(path.targetInfo.outputTechnology),
                 IsActive(path) ? ReadMode(path, modes) : null,
                 details.Hdr,
-                details.Edid));
+                details.Edid,
+                details.DolbyVision));
         }
 
         // Active displays from left to right, then inactive ones.

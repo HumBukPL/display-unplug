@@ -10,8 +10,11 @@ SetDisplayConfig
 DisplayConfigSetDeviceInfo
 DISPLAYCONFIG_SET_HDR_STATE
 DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE
-ColorProfileGetDisplayDefault
-ColorProfileSetDisplayDefaultAssociation
-LocalFree
 SHQueryUserNotificationState
 GetLastInputInfo
+MMDeviceEnumerator
+IMMDeviceEnumerator
+IMMNotificationClient
+IPropertyStore
+PropVariantClear
+PKEY_Device_FriendlyName

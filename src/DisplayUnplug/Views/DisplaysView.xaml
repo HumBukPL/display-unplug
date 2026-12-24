@@ -20,19 +20,24 @@
       <TextBlock Style="{StaticResource PageTitle}" Text="Displays" />
     </DockPanel>
 
-    <Border DockPanel.Dock="Bottom" Height="36">
+    <DockPanel DockPanel.Dock="Bottom" Height="36">
       <StackPanel Orientation="Horizontal">
         <TextBlock Style="{StaticResource Icon}" FontSize="14" Text="&#xEA18;" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,0,8,0" />
         <TextBlock Style="{StaticResource Secondary}" Text="{Binding Status}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
-    </Border>
+      <DockPanel HorizontalAlignment="Right" Margin="24,0,0,0" ToolTip="Current sound output, chosen by Windows"
+                 Visibility="{Binding Audio, Converter={StaticResource VisibleWhen}}">
+        <TextBlock Style="{StaticResource Icon}" FontSize="14" Text="&#xE767;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,8,0" />
+        <TextBlock Style="{StaticResource Secondary}" Text="{Binding Audio}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </DockPanel>
 
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="1.35*" MinHeight="110" MaxHeight="420" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" MinHeight="92" />
+        <RowDefinition Height="*" MinHeight="110" />
       </Grid.RowDefinitions>
 
       <Border CornerRadius="8" Background="{DynamicResource LayerFillColorAltBrush}" SizeChanged="OnAreaSizeChanged">
@@ -128,7 +133,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Height="88" Margin="4">
+                <Grid Height="106" Margin="4">
                   <Button Command="{Binding DataContext.ApplyConfigurationCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="11,10"
                           AutomationProperties.Name="{Binding Name, StringFormat=Apply {0}}">
                     <Button.Style>
@@ -170,6 +175,10 @@
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}, ConverterParameter=!}" />
                         <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
+                        <DockPanel ToolTip="{Binding Audio}" Visibility="{Binding Audio, Converter={StaticResource VisibleWhen}}">
+                          <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE767;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,6,0" />
+                          <TextBlock Style="{StaticResource Secondary}" Text="{Binding Audio}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                       </StackPanel>
                     </DockPanel>
                   </Button>

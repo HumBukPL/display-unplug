@@ -29,12 +29,13 @@ public static class StateTracker
                     Edid = display.Edid ?? known[index].Edid,
                     Name = display.Name,
                     Connector = display.Connector,
+                    DolbyVision = display.DolbyVision,
                 };
             }
             else
             {
                 known.Add(new KnownDisplay(display.DevicePath, display.Edid, display.Name, display.Connector,
-                    NewPosition(display, known, now)));
+                    NewPosition(display, known, now), DolbyVision: display.DolbyVision));
             }
         }
 
@@ -96,10 +97,9 @@ public static class StateTracker
         now.Active.ToDictionary(d => d.DevicePath, d => new PointI(d.Mode!.X, d.Mode.Y));
 
     /// <summary>Remembers the settings of active displays, so they can come back after hiding.</summary>
-    public static DisplayState Capture(DisplayState state, DisplaySnapshot now, Func<string, ColorProfiles?> readProfiles) =>
+    public static DisplayState Capture(DisplayState state, DisplaySnapshot now) =>
         state.Change(k => now.Find(k.DevicePath) is { Mode: { } mode } display
-            ? k with { LastSettings = new SavedSettings(mode, display.Hdr is { Supported: true } h ? h.Enabled : null,
-                readProfiles(k.DevicePath) ?? k.LastSettings?.Profiles) }
+            ? k with { LastSettings = new SavedSettings(mode, display.Hdr is { Supported: true } h ? h.Enabled : null) }
             : k);
 
     /// <summary>The goal that turns on exactly these displays with their own settings.</summary>
@@ -112,7 +112,7 @@ public static class StateTracker
             var current = now.Find(path);
             if (current?.Mode is { } mode && (saved is null || useSaved?.Contains(path) != true))
                 return new GoalItem(path, known.Name, known.Canvas, mode);
-            return new GoalItem(path, known.Name, known.Canvas, saved?.Mode, saved?.Hdr, saved?.Profiles);
+            return new GoalItem(path, known.Name, known.Canvas, saved?.Mode, saved?.Hdr);
         }).ToList(), primary);
 
     /// <summary>The layout exactly as it is now, for going back to it.</summary>
@@ -120,7 +120,7 @@ public static class StateTracker
     {
         var active = now.Active.ToList();
         return new LayoutGoal(active.Select(d => new GoalItem(d.DevicePath, d.Name, new(d.Mode!.X, d.Mode.Y), d.Mode,
-            d.Hdr is { Supported: true } h ? h.Enabled : null, state.Find(d.DevicePath)?.LastSettings?.Profiles)).ToList(),
+            d.Hdr is { Supported: true } h ? h.Enabled : null)).ToList(),
             (now.Primary ?? active.FirstOrDefault())?.DevicePath ?? "", Exact: true);
     }
 }

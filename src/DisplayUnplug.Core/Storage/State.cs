@@ -3,7 +3,8 @@ using DisplayUnplug.Core.Displays;
 
 namespace DisplayUnplug.Core.Storage;
 
-public sealed record SavedSettings(DisplayMode Mode, bool? Hdr, ColorProfiles? Profiles);
+/// <summary>What Windows may forget about a hidden display. It keeps color profiles for each display itself.</summary>
+public sealed record SavedSettings(DisplayMode Mode, bool? Hdr);
 
 /// <param name="Hidden">The rule the guard enforces.</param>
 /// <param name="ActivatePending">Turn on when it connects.</param>
@@ -18,7 +19,8 @@ public sealed record KnownDisplay(
     bool Hidden = false,
     bool ActivatePending = false,
     DateTimeOffset? LostAt = null,
-    SavedSettings? LastSettings = null)
+    SavedSettings? LastSettings = null,
+    bool DolbyVision = false)
 {
     [JsonIgnore]
     public (int Width, int Height) Size => LastSettings is { Mode: var m } ? (m.Width, m.Height) : (1920, 1080);
@@ -48,8 +50,9 @@ public sealed record DisplayState(
 
 public sealed record ConfigurationDisplay(string DevicePath, string Name, bool Active, PointI Canvas, SavedSettings? Settings);
 
+/// <param name="Audio">Name of the sound output last used with it. Only shown: Windows chooses the output.</param>
 public sealed record Configuration(
-    Guid Id, string Name, string Primary, IReadOnlyList<ConfigurationDisplay> Displays, string? Shortcut = null);
+    Guid Id, string Name, string Primary, IReadOnlyList<ConfigurationDisplay> Displays, string? Shortcut = null, string? Audio = null);
 
 public sealed record ConfigurationList(IReadOnlyList<Configuration> Items, int SchemaVersion = 1)
 {

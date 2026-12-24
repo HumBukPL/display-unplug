@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using Windows.Win32;
 using Windows.Win32.Devices.Display;
 using Windows.Win32.Foundation;
-using Windows.Win32.UI.ColorSystem;
 
 namespace DisplayUnplug.Core.Displays;
 
@@ -18,7 +17,7 @@ public sealed class CcdDisplayApi : IDisplayApi
     private const int MaxReadAttempts = 3;
     private const int ReadRetryDelay = 100;
 
-    private readonly ConcurrentDictionary<string, EdidIdentity?> _edids = new();
+    private readonly ConcurrentDictionary<string, EdidInfo?> _edids = new();
 
     public DisplaySnapshot Read()
     {
@@ -89,36 +88,6 @@ public sealed class CcdDisplayApi : IDisplayApi
         return PInvoke.DisplayConfigSetDeviceInfo(older.header);
     }
 
-    public ColorProfiles? ReadColorProfiles(string devicePath)
-    {
-        if (!MapTargets(Query().Paths).TryGetValue(devicePath, out var path) || !SnapshotBuilder.IsActive(path)) return null;
-        return new ColorProfiles(ReadProfile(path, hdr: false), ReadProfile(path, hdr: true));
-    }
-
-    public unsafe int SetColorProfile(string devicePath, bool hdr, string profile)
-    {
-        if (!MapTargets(Query().Paths).TryGetValue(devicePath, out var path)) return (int)WIN32_ERROR.ERROR_NOT_FOUND;
-        return PInvoke.ColorProfileSetDisplayDefaultAssociation(
-            WCS_PROFILE_MANAGEMENT_SCOPE.WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER,
-            profile, COLORPROFILETYPE.CPT_ICC, Subtype(hdr), path.sourceInfo.adapterId, path.sourceInfo.id).Value;
-    }
-
-    private static unsafe string? ReadProfile(DISPLAYCONFIG_PATH_INFO path, bool hdr)
-    {
-        var result = PInvoke.ColorProfileGetDisplayDefault(
-            WCS_PROFILE_MANAGEMENT_SCOPE.WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER,
-            path.sourceInfo.adapterId, path.sourceInfo.id, COLORPROFILETYPE.CPT_ICC, Subtype(hdr), out var name);
-        if (result.Failed || name.Value is null) return null;
-
-        var text = name.ToString();
-        PInvoke.LocalFree(new HLOCAL(name.Value));
-        return text.Length == 0 ? null : text;
-    }
-
-    private static COLORPROFILESUBTYPE Subtype(bool hdr) => hdr
-        ? COLORPROFILESUBTYPE.CPST_EXTENDED_DISPLAY_COLOR_MODE
-        : COLORPROFILESUBTYPE.CPST_STANDARD_DISPLAY_COLOR_MODE;
-
     private static (DISPLAYCONFIG_PATH_INFO[] Paths, DISPLAYCONFIG_MODE_INFO[] Modes) Query()
     {
         for (var attempt = 1; ; attempt++)
@@ -156,11 +125,13 @@ public sealed class CcdDisplayApi : IDisplayApi
         var name = GetName(target);
         var devicePath = name.monitorDevicePath.ToString();
         var friendlyName = name.monitorFriendlyDeviceName.ToString().Trim();
+        var edid = _edids.GetOrAdd(devicePath, Edid.Read);
         return new TargetDetails(
             devicePath,
             friendlyName.Length > 0 ? friendlyName : "Unknown display",
             ReadHdr(target),
-            _edids.GetOrAdd(devicePath, Edid.Read));
+            edid?.Identity,
+            edid?.DolbyVision == true);
     }
 
     private static DISPLAYCONFIG_TARGET_DEVICE_NAME GetName(DISPLAYCONFIG_PATH_TARGET_INFO target)

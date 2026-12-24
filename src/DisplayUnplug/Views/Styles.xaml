@@ -129,6 +129,8 @@
               <StackPanel VerticalAlignment="Bottom">
                 <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <TextBlock x:Name="Caption" Text="{Binding Caption}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="Dolby Vision" FontSize="12" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding ShowsDolbyVision, Converter={StaticResource VisibleWhen}}" />
                 <ProgressBar x:Name="Busy" Height="3" Margin="0,4,0,0" IsIndeterminate="False" Visibility="Collapsed" />
               </StackPanel>
             </DockPanel>
@@ -160,6 +162,20 @@
               <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource AccentFillColorDefaultBrush}" />
               <Setter TargetName="Frame" Property="StrokeThickness" Value="2" />
             </DataTrigger>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsSelected}" Value="True" />
+                <Condition Binding="{Binding IsActive}" Value="True" />
+              </MultiDataTrigger.Conditions>
+              <Setter TargetName="Frame" Property="Fill" Value="{DynamicResource TileActiveSelectedBrush}" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding IsSelected}" Value="True" />
+                <Condition Binding="{Binding IsActive}" Value="False" />
+              </MultiDataTrigger.Conditions>
+              <Setter TargetName="Frame" Property="Fill" Value="{DynamicResource TileInactiveSelectedBrush}" />
+            </MultiDataTrigger>
             <DataTrigger Binding="{Binding IsBusy}" Value="True">
               <Setter TargetName="Busy" Property="Visibility" Value="Visible" />
               <Setter TargetName="Busy" Property="IsIndeterminate" Value="True" />

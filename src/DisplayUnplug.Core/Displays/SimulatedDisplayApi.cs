@@ -10,7 +10,6 @@ public sealed class SimulatedDisplayApi : IDisplayApi
         public required DisplayInfo Info;
         public required DisplayMode Preferred;
         public bool Connected = true;
-        public ColorProfiles Profiles = new(null, null);
     }
 
     private readonly Lock _lock = new();
@@ -44,7 +43,7 @@ public sealed class SimulatedDisplayApi : IDisplayApi
     public event Action? Changed;
 
     public void Add(string path, string name, string connector, int width, int height, double hz,
-        PointI? position, bool hdr = false, bool hdrOn = false, Rotation rotation = Rotation.Landscape, string? serial = null)
+        PointI? position, bool hdr = false, bool hdrOn = false, Rotation rotation = Rotation.Landscape, string? serial = null, bool dolbyVision = false)
     {
         var refresh = new RefreshRate((uint)Math.Round(hz * 1000), 1000);
         var signal = new SignalInfo(1, refresh, refresh, (uint)width, (uint)height, (uint)width, (uint)height, 0, 1);
@@ -52,7 +51,7 @@ public sealed class SimulatedDisplayApi : IDisplayApi
         _devices.Add(new Device
         {
             Info = new DisplayInfo(path, name, connector, position is null ? null : mode, new HdrState(hdr, hdrOn),
-                serial is null ? null : new EdidIdentity(name, serial)),
+                serial is null ? null : new EdidIdentity(name, serial), dolbyVision),
             Preferred = mode,
         });
     }
@@ -133,26 +132,11 @@ public sealed class SimulatedDisplayApi : IDisplayApi
 
     public int SetHdr(string devicePath, bool enabled)
     {
+        if (ColorFails) throw new System.ComponentModel.Win32Exception(31);
         lock (_lock)
         {
             if (Get(devicePath) is not { } device) return NotFound;
             device.Info = device.Info with { Hdr = new HdrState(true, enabled) };
-            return 0;
-        }
-    }
-
-    public ColorProfiles? ReadColorProfiles(string devicePath)
-    {
-        if (ColorFails) throw new System.ComponentModel.Win32Exception(31);
-        lock (_lock) return Get(devicePath) is { Info.IsActive: true } device ? device.Profiles : null;
-    }
-
-    public int SetColorProfile(string devicePath, bool hdr, string profile)
-    {
-        lock (_lock)
-        {
-            if (Get(devicePath) is not { } device) return NotFound;
-            device.Profiles = hdr ? device.Profiles with { Hdr = profile } : device.Profiles with { Sdr = profile };
             return 0;
         }
     }

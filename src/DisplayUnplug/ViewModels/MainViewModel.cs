@@ -46,6 +46,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial Page Page { get; set; }
     [ObservableProperty] public partial TileViewModel? Selected { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "";
+    [ObservableProperty] public partial string? Audio { get; set; }
     [ObservableProperty] public partial bool HasConfigurations { get; set; }
     [ObservableProperty] public partial AppError? Notice { get; set; }
     [ObservableProperty] public partial int NoticeCount { get; set; }
@@ -253,6 +254,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         UpdateTiles();
         UpdateConfigurations();
         Status = CreateStatus();
+        Audio = _view.Audio;
         NotifyCommands();
     }
 
@@ -308,7 +310,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
             Configurations.Clear();
             foreach (var item in items) Configurations.Add(existing.GetValueOrDefault(item.Id) ?? new ConfigurationViewModel(item.Id));
         }
-        for (var i = 0; i < items.Count; i++) Configurations[i].Update(items[i], _view.ActiveConfigurations.Contains(items[i].Id));
+        for (var i = 0; i < items.Count; i++) Configurations[i].Update(items[i], _view.ActiveConfigurations.Contains(items[i].Id), _view.Audio);
         HasConfigurations = items.Count > 0;
     }
 

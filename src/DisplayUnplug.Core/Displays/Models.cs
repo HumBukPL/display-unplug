@@ -38,22 +38,21 @@ public sealed record DisplayMode(
 /// <param name="Enabled">HDR is turned on in Windows.</param>
 public sealed record HdrState(bool Supported, bool Enabled);
 
-/// <summary>Color profile file names. Null means that no profile is assigned.</summary>
-public sealed record ColorProfiles(string? Sdr, string? Hdr);
-
 /// <summary>Model and serial number from EDID. Used only to recognize a display on another port.</summary>
 public sealed record EdidIdentity(string Model, string? Serial);
 
 /// <param name="DevicePath">Stable identity. Never show it or log it in full.</param>
 /// <param name="Mode">Null for an inactive display: Windows reports no mode for it.</param>
 /// <param name="Hdr">Null when Windows cannot report it.</param>
+/// <param name="DolbyVision">The display says that it supports Dolby Vision. Windows does not tell whether it is in use.</param>
 public sealed record DisplayInfo(
     string DevicePath,
     string Name,
     string Connector,
     DisplayMode? Mode,
     HdrState? Hdr,
-    EdidIdentity? Edid = null)
+    EdidIdentity? Edid = null,
+    bool DolbyVision = false)
 {
     public bool IsActive => Mode is not null;
 

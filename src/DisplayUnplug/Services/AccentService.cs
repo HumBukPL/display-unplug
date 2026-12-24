@@ -66,12 +66,15 @@ internal sealed class AccentService : IDisposable
 
     public void Dispose() => SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
 
-    /// <summary>Fill of active tiles: the accent mixed into the card.</summary>
+    /// <summary>Fill of tiles: the accent mixed into the card, stronger for the selected one.</summary>
     private void SetTint(Color color)
     {
-        var brush = new SolidColorBrush(color) { Opacity = 0.18 };
-        brush.Freeze();
-        _app.Resources["TileActiveBrush"] = brush;
+        foreach (var (key, opacity) in new[] { ("TileActiveBrush", 0.18), ("TileActiveSelectedBrush", 0.42), ("TileInactiveSelectedBrush", 0.1) })
+        {
+            var brush = new SolidColorBrush(color) { Opacity = opacity };
+            brush.Freeze();
+            _app.Resources[key] = brush;
+        }
     }
 
     private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)

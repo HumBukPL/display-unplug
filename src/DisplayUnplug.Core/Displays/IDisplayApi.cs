@@ -29,8 +29,4 @@ public interface IDisplayApi
     int Apply(IReadOnlyList<LayoutItem> items, ApplyMode mode, bool validateOnly);
 
     int SetHdr(string devicePath, bool enabled);
-
-    ColorProfiles? ReadColorProfiles(string devicePath);
-
-    int SetColorProfile(string devicePath, bool hdr, string profile);
 }

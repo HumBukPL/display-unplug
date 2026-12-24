@@ -8,9 +8,10 @@ using DisplayUnplug.Core.Storage;
 namespace DisplayUnplug.Core;
 
 /// <param name="ConfirmUntil">Set while the user has to confirm the new layout.</param>
+/// <param name="Audio">Name of the current sound output. Null when there is none.</param>
 public sealed record CoordinatorView(
     DisplayState State, DisplaySnapshot Now, IReadOnlyList<Configuration> Configurations,
-    IReadOnlySet<Guid> ActiveConfigurations, bool CanUndo, bool Busy, DateTimeOffset? ConfirmUntil);
+    IReadOnlySet<Guid> ActiveConfigurations, bool CanUndo, bool Busy, DateTimeOffset? ConfirmUntil, string? Audio = null);
 
 /// <summary>The only place that changes displays. Runs one operation at a time.</summary>
 public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock clock, IDesktop desktop, FileLog? log)
@@ -31,6 +32,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     private bool _busy;
     private DisplayState? _saved;
     private string _operation = "";
+    private string? _audio;
 
     public CoordinatorView View { get; private set; } =
         new(DisplayState.Empty, new([]), [], new HashSet<Guid>(), false, false, null);
@@ -64,7 +66,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
             _state = rollback.State with { CleanExit = false };
             Refresh();
             var layout = new LayoutGoal(rollback.Layout.Where(d => d.Settings is not null).Select(d =>
-                new GoalItem(d.DevicePath, d.Name, d.Canvas, d.Settings!.Mode, d.Settings.Hdr, d.Settings.Profiles)).ToList(), rollback.Primary, Exact: true);
+                new GoalItem(d.DevicePath, d.Name, d.Canvas, d.Settings!.Mode, d.Settings.Hdr)).ToList(), rollback.Primary, Exact: true);
             var restored = await GoBackAsync(new Earlier(_state, layout), operation);
             Report(restored
                 ? new AppError("crashed", ErrorSeverity.Warning, "DisplayUnplug closed unexpectedly", "Your previous layout is back.")
@@ -178,7 +180,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     {
         Refresh();
         Capture();
-        var created = Configurations.Create(Guid.NewGuid(), Configurations.NextName(list), _state, _now);
+        var created = Configurations.Create(Guid.NewGuid(), Configurations.NextName(list), _state, _now, audio: _audio);
         return (created.Id, [.. list, created]);
     });
 
@@ -190,7 +192,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     {
         Refresh();
         Capture();
-        return Configurations.Create(c.Id, c.Name, _state, _now, c.Shortcut);
+        return Configurations.Create(c.Id, c.Name, _state, _now, c.Shortcut, _audio ?? c.Audio);
     });
 
     public Task DeleteConfigurationAsync(Guid id) =>
@@ -203,6 +205,19 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
         copy.Insert(Math.Clamp(index, 0, copy.Count), configuration);
         return (configuration.Id, copy);
     });
+
+    internal Task SetAudioAsync(string? name) => ExclusiveAsync("Audio", _ => { _audio = name; return Task.CompletedTask; }, quiet: true);
+
+    /// <summary>Stores the current sound output in the configurations that are active now.</summary>
+    internal Task RememberAudioAsync() => ExclusiveAsync("Audio", _ =>
+    {
+        if (_audio is not { } name || _unconfirmed is not null) return Task.CompletedTask;
+        var updated = _configurations.Select(c => c.Audio != name && Configurations.IsActive(c, _state, _now) ? c with { Audio = name } : c).ToList();
+        if (updated.SequenceEqual(_configurations)) return Task.CompletedTask;
+        _configurations = updated;
+        TrySave(() => store.Save(new ConfigurationList(_configurations)));
+        return Task.CompletedTask;
+    }, quiet: true);
 
     /// <summary>Removes a disconnected display from the list.</summary>
     public Task ForgetAsync(string devicePath) => ExclusiveAsync("Forget", _ =>
@@ -248,7 +263,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
         else
         {
             var rollback = new PendingRollback(before.State, before.Layout.Items.Select(i => new ConfigurationDisplay(
-                i.DevicePath, i.Name, true, i.Canvas, new SavedSettings(i.Mode!, i.Hdr, i.Profiles))).ToList(), before.Layout.Primary);
+                i.DevicePath, i.Name, true, i.Canvas, new SavedSettings(i.Mode!, i.Hdr))).ToList(), before.Layout.Primary);
             TrySave(() => store.Save(rollback));
 
             var outcome = await ApplySafelyAsync(plan.Goal, operation);
@@ -400,19 +415,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     /// <summary>Only before actions of the app: a game may be using a temporary resolution.</summary>
     private void Capture()
     {
-        if (!desktop.GameRunning) _state = StateTracker.Capture(_state, _now, ReadProfiles);
-
-        ColorProfiles? ReadProfiles(string path)
-        {
-            try
-            {
-                return api.ReadColorProfiles(path);
-            }
-            catch (Win32Exception)
-            {
-                return null;
-            }
-        }
+        if (!desktop.GameRunning) _state = StateTracker.Capture(_state, _now);
     }
 
     private void SaveState()
@@ -512,7 +515,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     private void Publish()
     {
         var active = _configurations.Where(c => Configurations.IsActive(c, _state, _now)).Select(c => c.Id).ToHashSet();
-        View = new CoordinatorView(_state, _now, _configurations, active, _undo is not null, _busy, _confirmUntil);
+        View = new CoordinatorView(_state, _now, _configurations, active, _undo is not null, _busy, _confirmUntil, _audio);
         if (_busy) Changed?.Invoke();
     }
 }

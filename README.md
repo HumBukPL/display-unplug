@@ -10,9 +10,10 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 
 ## Features
 
-- Hide and activate displays. Resolution, refresh rate, HDR, color profile and position come back as they were.
+- Hide and activate displays. Resolution, refresh rate, HDR and position come back as they were. Windows keeps the color profile of each display.
 - Switch to a single display with one click, e.g. only the TV.
 - Save configurations and apply them from the window, the tray or with a shortcut.
+- See which sound output Windows uses with each configuration, and which displays support Dolby Vision.
 - A guard that keeps hidden displays hidden, also after sleep or a restart of the app.
 - Every bigger change goes back by itself after 15 seconds unless you confirm it.
 - No administrator rights, no driver, no network access.

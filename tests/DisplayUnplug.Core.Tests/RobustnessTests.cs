@@ -49,6 +49,7 @@ public sealed class RobustnessTests : IDisposable
         await _desk.Do(new DisplayAction.Hide(Desk.Tv));
         // No capture, so that only the restoring part fails.
         _desk.Desktop.GameRunning = true;
+        _desk.Api.SetHdr(Desk.Tv, false);
         _desk.Api.ColorFails = true;
         await _desk.Do(new DisplayAction.Activate(Desk.Tv));
         Assert.Contains(Desk.Tv, _desk.Active);

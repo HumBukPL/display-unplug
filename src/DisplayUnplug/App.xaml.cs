@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using DisplayUnplug.Core;
+using DisplayUnplug.Core.Audio;
 using DisplayUnplug.Core.Diagnostics;
 using DisplayUnplug.Core.Displays;
 using DisplayUnplug.Core.Guard;
@@ -26,6 +27,8 @@ public partial class App : Application
     private TrayService? _tray;
     private ToastService? _toasts;
     private ConfirmWindow? _confirm;
+    private IAudioOutput? _audio;
+    private AudioTracker? _tracker;
     private MainWindow? _window;
     private string _shortcuts = "";
     private bool _exiting;
@@ -58,6 +61,7 @@ public partial class App : Application
         // Before the guard, which would hide displays first.
         if (activateAll) await app.ActivateAllAsync();
         await app.Guard.StartAsync();
+        await _tracker!.StartAsync();
         UpdateShortcuts(tellAboutConflicts: true);
 
         _instance.Listen(() => Dispatcher.BeginInvoke(OpenWindow), () => Dispatcher.BeginInvoke(() => app.ActivateAllAsync()));
@@ -94,6 +98,8 @@ public partial class App : Application
         var store = new Store(demo ? folder : Store.DefaultFolder);
         IDisplayApi displays = demo ? Demo.CreateDisplays() : new CcdDisplayApi();
         var coordinator = new DisplayCoordinator(displays, store, clock, desktop, log);
+        _audio = displays is SimulatedDisplayApi simulated ? new DemoAudio(simulated) : new WindowsAudio(log);
+        _tracker = new AudioTracker(_audio, coordinator, clock);
         _messages = new MessageWindow();
         _toasts = new ToastService(desktop);
         return new AppServices
@@ -254,6 +260,8 @@ public partial class App : Application
         if (_exiting) return;
         _exiting = true;
         _app!.Hotkeys.Dispose();
+        _tracker?.Dispose();
+        (_audio as IDisposable)?.Dispose();
         _messages?.Dispose();
 
         // Going back from an unconfirmed layout must not wake the guard during the exit.

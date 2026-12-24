@@ -20,6 +20,7 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
     [ObservableProperty] public partial bool IsWaiting { get; set; }
     [ObservableProperty] public partial bool IsSelected { get; set; }
     [ObservableProperty] public partial bool IsBusy { get; set; }
+    [ObservableProperty] public partial bool DolbyVision { get; set; }
 
     /// <summary>Second line of the tile: the resolution or why there is none.</summary>
     [ObservableProperty] public partial string Caption { get; set; } = "";
@@ -30,7 +31,16 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
     /// <summary>Only room for the number and the name.</summary>
     public bool IsCompact => Bounds.Height < 80;
 
-    partial void OnBoundsChanged(Rect value) => OnPropertyChanged(nameof(IsCompact));
+    /// <summary>Room for one more line.</summary>
+    public bool ShowsDolbyVision => DolbyVision && Bounds.Height >= 100;
+
+    partial void OnBoundsChanged(Rect value)
+    {
+        OnPropertyChanged(nameof(IsCompact));
+        OnPropertyChanged(nameof(ShowsDolbyVision));
+    }
+
+    partial void OnDolbyVisionChanged(bool value) => OnPropertyChanged(nameof(ShowsDolbyVision));
 
     public string Title => $"{Number}. {Name}";
 
@@ -45,6 +55,7 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
         IsActive = now is { IsActive: true };
         IsPrimary = now is { IsPrimary: true };
         IsWaiting = known.ActivatePending && !IsConnected;
+        DolbyVision = now?.DolbyVision ?? known.DolbyVision;
 
         var state = IsPrimary ? "primary" : IsActive ? "active" : !IsConnected ? "not connected" : known.Hidden ? "hidden" : "turned off";
         Caption = IsActive ? $"{mode!.Width} x {mode.Height}" : char.ToUpper(state[0]) + state[1..];
@@ -53,10 +64,11 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
         var settings = mode is null ? null : $"{mode.Width} x {mode.Height}, {mode.Refresh.Hz:0} Hz";
         var hdr = IsActive ? now!.Hdr is { Supported: true } h ? h.Enabled ? "HDR on" : "HDR off" : null
             : known.LastSettings?.Hdr is { } saved ? saved ? "HDR on" : "HDR off" : null;
+        var dolby = DolbyVision ? "supports Dolby Vision" : null;
         var parts = IsActive
-            ? new[] { known.Connector, $"{mode!.Width} x {mode.Height}", $"{mode.Refresh.Hz:0} Hz", hdr }
+            ? new[] { known.Connector, $"{mode!.Width} x {mode.Height}", $"{mode.Refresh.Hz:0} Hz", hdr, dolby }
             : [known.Connector, IsWaiting ? "Will turn on when connected" : Caption,
-                settings is null ? null : $"returns at {settings}{(hdr is null ? "" : $", {hdr}")}"];
+                settings is null ? null : $"returns at {settings}{(hdr is null ? "" : $", {hdr}")}", dolby];
         Details = string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
         OnPropertyChanged(nameof(Title));
     }
@@ -83,14 +95,19 @@ internal sealed partial class ConfigurationViewModel(Guid id) : ObservableObject
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial string Note { get; set; } = "";
     [ObservableProperty] public partial bool IsActive { get; set; }
+
+    /// <summary>Now for the active configuration, otherwise the one last used with it.</summary>
+    [ObservableProperty] public partial string? Audio { get; set; }
     [ObservableProperty] public partial bool IsEditing { get; set; }
     [ObservableProperty] public partial IReadOnlyList<PreviewCell> Cells { get; set; } = [];
 
-    public void Update(Configuration configuration, bool isActive)
+    /// <param name="audio">The current sound output.</param>
+    public void Update(Configuration configuration, bool isActive, string? audio)
     {
         Configuration = configuration;
         Name = configuration.Name;
         IsActive = isActive;
+        Audio = isActive ? audio ?? "No sound output" : configuration.Audio;
         var count = configuration.Displays.Count(d => d.Active);
         var displays = $"{count} display{(count == 1 ? "" : "s")}";
         Note = string.Join("  ·  ", new[] { isActive ? "Active" : displays, configuration.Shortcut }.Where(p => p is not null));

@@ -6,7 +6,7 @@ using DisplayUnplug.Core.Displays;
 namespace DisplayUnplug.Core.Planning;
 
 /// <param name="Mode">Null when the display was never active while the app ran.</param>
-public sealed record GoalItem(string DevicePath, string Name, PointI Canvas, DisplayMode? Mode, bool? Hdr = null, ColorProfiles? Profiles = null);
+public sealed record GoalItem(string DevicePath, string Name, PointI Canvas, DisplayMode? Mode, bool? Hdr = null);
 
 /// <summary>Displays that should be on. All others are turned off.</summary>
 /// <param name="Exact">Use the positions as they are, e.g. to restore a layout Windows already had.</param>
@@ -183,19 +183,13 @@ public sealed class LayoutApplier(IDisplayApi api, IClock clock, FileLog? log)
     private static bool SameSignal(DisplayMode a, DisplayMode b) =>
         a.Width == b.Width && a.Height == b.Height && a.Rotation == b.Rotation && Math.Abs(a.Refresh.Hz - b.Refresh.Hz) <= RefreshTolerance;
 
-    /// <summary>Restores HDR and color profiles, but only where they differ: every change flickers.</summary>
+    /// <summary>Restores HDR, but only where it differs: every change flickers.</summary>
     private void RestoreColor(LayoutGoal goal, DisplaySnapshot now, string operation)
     {
         foreach (var item in goal.Items)
         {
             if (item.Hdr is { } hdr && now.Find(item.DevicePath)?.Hdr is { Supported: true } state && state.Enabled != hdr)
                 Report("HDR", item, api.SetHdr(item.DevicePath, hdr), operation);
-
-            if (item.Profiles is null || api.ReadColorProfiles(item.DevicePath) is not { } current) continue;
-            if (item.Profiles.Sdr is { } sdr && sdr != current.Sdr)
-                Report("SDR color profile", item, api.SetColorProfile(item.DevicePath, hdr: false, sdr), operation);
-            if (item.Profiles.Hdr is { } hdrProfile && hdrProfile != current.Hdr)
-                Report("HDR color profile", item, api.SetColorProfile(item.DevicePath, hdr: true, hdrProfile), operation);
         }
     }
 

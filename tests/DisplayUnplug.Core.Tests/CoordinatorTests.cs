@@ -30,16 +30,13 @@ public sealed class CoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Activate_restores_hdr_and_color_profiles()
+    public async Task Activate_restores_hdr()
     {
         await _desk.StartAsync();
-        _desk.Api.SetColorProfile(Desk.Tv, hdr: true, "tv.icm");
         await _desk.Do(new DisplayAction.Hide(Desk.Tv));
         _desk.Api.SetHdr(Desk.Tv, false);
-        _desk.Api.SetColorProfile(Desk.Tv, hdr: true, "other.icm");
         await _desk.Do(new DisplayAction.Activate(Desk.Tv));
         Assert.True(_desk.Api.Read().Find(Desk.Tv)!.Hdr!.Enabled);
-        Assert.Equal("tv.icm", _desk.Api.ReadColorProfiles(Desk.Tv)!.Hdr);
     }
 
     [Fact]
