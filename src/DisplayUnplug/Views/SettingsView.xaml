@@ -1,0 +1,105 @@
+<UserControl x:Class="DisplayUnplug.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="-8,0,0,16">
+      <Button Style="{StaticResource IconButton}" Command="{Binding GoBackCommand}" Content="&#xE72B;" AutomationProperties.Name="Back to displays" Margin="0,0,8,0" />
+      <TextBlock Style="{StaticResource PageTitle}" Text="Settings" />
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,16">
+      <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding OpenLogCommand}" Content="Activity log" />
+      <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center" Text="{Binding Settings.VersionText}" />
+    </DockPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-10,0" Padding="0,0,10,0">
+      <StackPanel DataContext="{Binding Settings}">
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Start with Windows" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding StartHint}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding StartMinimized}" AutomationProperties.Name="Start minimized to tray" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Start minimized to tray" />
+              <TextBlock Style="{StaticResource Secondary}" Text="Skips the window when Windows starts the app" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding GuardEnabled}" AutomationProperties.Name="Keep hidden displays hidden" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Keep hidden displays hidden" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding GuardHint}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CloseToTray}" AutomationProperties.Name="Close button keeps the app running" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Close button keeps the app running" />
+              <TextBlock Style="{StaticResource Secondary}" Text="DisplayUnplug stays in the system tray" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Change" Command="{Binding ChangeRescueShortcutCommand}" Height="32" Padding="12,0" />
+            <Border DockPanel.Dock="Right" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}" Padding="10,0" Height="28" Margin="0,0,12,0">
+              <TextBlock VerticalAlignment="Center" Text="{Binding RescueShortcut}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Rescue shortcut" />
+              <TextBlock Style="{StaticResource Secondary}" Text="Activates every display, from any app or game" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Command="{Binding ChooseAccentCommand}" CommandParameter="Windows" Height="32" Padding="12,0" Margin="0,0,8,0" AutomationProperties.Name="Use the Windows accent color">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="12" Height="12" Fill="{Binding WindowsBrush}" Margin="0,0,8,0" />
+                  <TextBlock Text="Windows" />
+                  <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE73E;" Margin="8,0,0,0"
+                             Visibility="{Binding FollowsWindows, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+              </Button>
+              <ItemsControl ItemsSource="{Binding Accents}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource IconButton}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                            Command="{Binding DataContext.Settings.ChooseAccentCommand, ElementName=Root}" CommandParameter="{Binding Name}">
+                      <Grid Width="22" Height="22">
+                        <Ellipse Fill="{Binding Brush}" />
+                        <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE73E;" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                   Visibility="{Binding IsSelected, Converter={StaticResource VisibleWhen}}" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Accent color" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding AccentHint}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

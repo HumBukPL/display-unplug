@@ -1,0 +1,21 @@
+<Window x:Class="DisplayUnplug.Views.ShortcutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Set shortcut" Icon="/Assets/app.ico" Width="400" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
+  <StackPanel Margin="24,16,24,24">
+    <TextBlock x:Name="Heading" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+    <TextBlock Margin="0,4,0,16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Press the keys you want to use." />
+    <Border CornerRadius="8" Height="56" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+      <TextBlock x:Name="Keys" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+    <TextBlock x:Name="Problem" Style="{StaticResource Secondary}" Margin="0,8,0,12" MinHeight="18" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+    <DockPanel>
+      <Button x:Name="Clear" Style="{StaticResource QuietButton}" Content="Remove shortcut" Click="OnClear" Margin="-12,0,0,0" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="Save" Content="Save" Click="OnSave" Style="{DynamicResource AccentButtonStyle}" Height="32" MinWidth="80" Margin="0,0,8,0" />
+        <Button Content="Cancel" IsCancel="True" Height="32" MinWidth="80" />
+      </StackPanel>
+    </DockPanel>
+  </StackPanel>
+</Window>
