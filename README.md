@@ -21,11 +21,15 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 ## Requirements
 
 - Windows 11
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for the small build. The full build needs nothing else.
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) only for the small portable build. The installer and the full build need nothing else.
 
-## Download
+## Install
 
-Get the `.exe` from Releases and put it in a folder where it can stay. The file is not signed, so SmartScreen may warn you: choose **More info > Run anyway** if you trust it.
+Download `DisplayUnplug-Setup.exe` from Releases and run it. It installs for your account only and needs no administrator rights. To update, run a newer one: it closes the app, replaces it and keeps your settings.
+
+The file is not signed, so SmartScreen may warn you: choose **More info > Run anyway** if you trust it.
+
+To use the app without installing it, put `DisplayUnplug.exe` in a folder where it can stay.
 
 ## How to use it
 
@@ -86,13 +90,17 @@ dotnet publish src/DisplayUnplug -c Release -r win-x64 --self-contained false -p
 
 # Full, needs nothing else
 dotnet publish src/DisplayUnplug -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded -o artifacts/full
+
+# Installer with the full build, needs Inno Setup 6
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\DisplayUnplug.iss
 ```
 
 ## Uninstall
 
-1. Turn off **Start with Windows** in Settings.
-2. Choose **Activate all**, then **Exit** in the tray menu.
-3. Delete the `.exe`, `%AppData%\DisplayUnplug` and `%LocalAppData%\DisplayUnplug`.
+1. Choose **Activate all** in the app. Otherwise hidden displays stay off until you turn them on in Windows Settings.
+2. Uninstall DisplayUnplug in **Windows Settings > Apps**. It asks whether to delete your settings too.
+
+Without the installer: turn off **Start with Windows**, choose **Exit** in the tray menu, then delete the `.exe`, `%AppData%\DisplayUnplug` and `%LocalAppData%\DisplayUnplug`.
 
 ## License
 

@@ -64,7 +64,10 @@ public partial class App : Application
         await _tracker!.StartAsync();
         UpdateShortcuts(tellAboutConflicts: true);
 
-        _instance.Listen(() => Dispatcher.BeginInvoke(OpenWindow), () => Dispatcher.BeginInvoke(() => app.ActivateAllAsync()));
+        _instance.Listen(
+            () => Dispatcher.BeginInvoke(OpenWindow),
+            () => Dispatcher.BeginInvoke(() => app.ActivateAllAsync()),
+            () => Dispatcher.BeginInvoke(() => ExitAsync()));
         app.Log.Write(LogLevel.Info, "displays", "Display list", DisplayLogData.From(app.Coordinator.View.Now));
 #if DEBUG
         if (demo && e.Args.SkipWhile(a => a != "--screenshots").Skip(1).FirstOrDefault() is { } folder)
