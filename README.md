@@ -1,0 +1,86 @@
+# DisplayUnplug
+
+Turn monitors and TVs off in Windows 11 as if you had pulled the cable, and keep them off.
+
+![The main window with three active displays and a hidden TV](docs/screenshot.png)
+
+## Why
+
+A TV or monitor that is connected but not in use still takes part in the desktop. Windows moves windows and games onto it, and turns it back on after sleep or when the TV wakes up. DisplayUnplug removes the display from the desktop and hides it again when Windows brings it back.
+
+## Features
+
+- Hide and activate displays. Resolution, refresh rate, HDR, color profile and position come back as they were.
+- Switch to a single display with one click, e.g. only the TV.
+- Save configurations and apply them from the window, the tray or with a shortcut.
+- A guard that keeps hidden displays hidden, also after sleep or a restart of the app.
+- Every bigger change goes back by itself after 15 seconds unless you confirm it.
+- No administrator rights, no driver, no network access.
+
+## Requirements
+
+- Windows 11
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for the small build. The full build needs nothing else.
+
+## Download
+
+Get the `.exe` from Releases and put it in a folder where it can stay. The file is not signed, so SmartScreen may warn you: choose **More info > Run anyway** if you trust it.
+
+## How to use it
+
+- **Hide or activate:** select a display and use the buttons, or right-click it.
+- **Configurations:** set up your displays, choose **Save configuration** and give it a name. The `...` menu lets you update it or set a shortcut.
+- **Tray:** closing the window keeps the app running in the tray. The guard works only while the app runs, so turn on **Start with Windows** in Settings.
+- **Report a problem:** open **Settings > Activity log**, choose **Copy report** and paste it into an issue. The report has no serial numbers and no user name.
+
+## If your screen goes black
+
+1. Wait 15 seconds. An unconfirmed change goes back by itself.
+2. Press **Ctrl+Alt+Shift+A**. It activates every display while the app is running.
+3. Press **Win+P**, then the down arrow and Enter, to pick another Windows mode.
+4. Press **Win+R** and run `"C:\path\to\DisplayUnplug.exe" --activate-all`.
+5. Restart the PC, or unplug the cable of the display you do not need.
+
+## How it works
+
+The app uses the Windows display configuration API (`QueryDisplayConfig` and `SetDisplayConfig`), like the Settings app. A new layout is applied in one step and then read back. When the result is wrong, the previous layout is restored.
+
+The guard listens to Windows events and does not poll. It tells a display that came back by itself from one you turned on with Win+P, and leaves the second one on.
+
+## Limitations
+
+- DPI scaling and SDR brightness are left to Windows, which normally remembers them.
+- At least one display always stays active.
+- The guard pauses while the session is locked, remote, or the displays sleep.
+
+## Build from source
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then:
+
+```powershell
+dotnet build
+dotnet test --solution DisplayUnplug.slnx
+dotnet run --project src/DisplayUnplug -- --demo
+```
+
+`--demo` uses simulated displays and never touches the real ones. In VS Code, install the **C# Dev Kit** extension and open the folder.
+
+Release builds:
+
+```powershell
+# Small, needs the .NET 10 Desktop Runtime
+dotnet publish src/DisplayUnplug -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=embedded -o artifacts/small
+
+# Full, needs nothing else
+dotnet publish src/DisplayUnplug -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded -o artifacts/full
+```
+
+## Uninstall
+
+1. Turn off **Start with Windows** in Settings.
+2. Choose **Activate all**, then **Exit** in the tray menu.
+3. Delete the `.exe`, `%AppData%\DisplayUnplug` and `%LocalAppData%\DisplayUnplug`.
+
+## License
+
+[MIT](LICENSE). Parts of the display code are based on [DisplayConfig](https://github.com/MartinGC94/DisplayConfig), see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
