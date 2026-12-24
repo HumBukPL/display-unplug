@@ -1,0 +1,4 @@
+<Window x:Class="DisplayUnplug.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DisplayUnplug" Width="920" Height="640" MinWidth="720" MinHeight="520" />

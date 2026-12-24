@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DisplayUnplug.Core/DisplayUnplug.Core.csproj" />
+    <Project Path="src/DisplayUnplug/DisplayUnplug.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DisplayUnplug.Core.Tests/DisplayUnplug.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DisplayUnplug.DevTool/DisplayUnplug.DevTool.csproj" />
+  </Folder>
+</Solution>

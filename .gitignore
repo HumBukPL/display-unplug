@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+
+# Local notes about real hardware
+implementation-plan.md
+docs/hardware-notes.md
+*.log
+*.jsonl
