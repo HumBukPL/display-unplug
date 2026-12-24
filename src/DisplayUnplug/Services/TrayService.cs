@@ -14,6 +14,7 @@ internal sealed class TrayService : IDisposable
     private readonly Action _open, _exit;
     private readonly Icon _normal, _badge;
     private readonly TaskbarIcon _icon;
+    private bool _disposed;
 
     internal ContextMenu Menu => _icon.ContextMenu!;
 
@@ -34,13 +35,33 @@ internal sealed class TrayService : IDisposable
         // Filled before every opening, so that nothing has to be kept up to date.
         _icon.PreviewTrayContextMenuOpen += (_, _) => Fill();
         Fill();
-        _icon.ForceCreate(enablesEfficiencyMode: false);
+        _ = CreateAsync();
+    }
+
+    /// <summary>Right after signing in, the taskbar may not be ready yet.</summary>
+    private async Task CreateAsync()
+    {
+        for (var attempt = 1; !_disposed; attempt++)
+        {
+            try
+            {
+                _icon.ForceCreate(enablesEfficiencyMode: false);
+                return;
+            }
+            catch (InvalidOperationException e)
+            {
+                if (attempt == 1) _app.Log.Write(Core.Diagnostics.LogLevel.Warning, "tray", "The tray icon could not be created, trying again", new() { ["error"] = e.Message });
+                if (attempt == 60) return;
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
     }
 
     public bool HasBadge { set => _icon.Icon = value ? _badge : _normal; }
 
     public void Dispose()
     {
+        _disposed = true;
         _icon.Dispose();
         _normal.Dispose();
         _badge.Dispose();

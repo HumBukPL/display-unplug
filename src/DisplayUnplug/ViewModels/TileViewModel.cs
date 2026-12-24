@@ -57,7 +57,7 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
             ? new[] { known.Connector, $"{mode!.Width} x {mode.Height}", $"{mode.Refresh.Hz:0} Hz", hdr }
             : [known.Connector, IsWaiting ? "Will turn on when connected" : Caption,
                 settings is null ? null : $"returns at {settings}{(hdr is null ? "" : $", {hdr}")}"];
-        Details = string.Join("  ·  ", parts.Where(p => p is not null));
+        Details = string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
         OnPropertyChanged(nameof(Title));
     }
 

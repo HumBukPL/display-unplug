@@ -23,7 +23,6 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     private string? _selectedPath;
     private Size _area;
     private Func<Task>? _retry;
-    private Func<Task>? _lastAction;
     private (Configuration Configuration, int Index)? _deleted;
 
     public MainViewModel(AppServices app)
@@ -75,7 +74,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
-    private Task Undo() => Do(_app.Coordinator.UndoAsync);
+    private Task Undo() => Do(_app.UndoAsync);
 
     [RelayCommand(CanExecute = nameof(CanActivateAll))]
     private Task ActivateAll() => Do(_app.ActivateAllAsync);
@@ -94,7 +93,8 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private bool CanHide(TileViewModel? tile) => CanChange && tile is { IsActive: true } && _view.Now.Active.Count() > 1;
     private bool CanActivate(TileViewModel? tile) => CanChange && tile is { IsActive: false, IsWaiting: false };
-    private bool CanHideOthers(TileViewModel? tile) => CanChange && tile is { IsConnected: true } && !(tile.IsActive && _view.Now.Active.Count() == 1);
+    private bool CanHideOthers(TileViewModel? tile) => CanChange && tile is { IsConnected: true }
+        && (!tile.IsActive || _view.State.Displays.Any(d => d.DevicePath != tile.DevicePath && !d.Hidden));
     private bool CanSetPrimary(TileViewModel? tile) => CanChange && tile is { IsActive: true, IsPrimary: false };
     private bool CanForget(TileViewModel? tile) => CanChange && tile is { IsConnected: false };
 
@@ -151,6 +151,7 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _deleted = (item.Configuration, Configurations.IndexOf(item));
         await _app.Coordinator.DeleteConfigurationAsync(item.Id);
+        CloseNotice();
         Show(new AppError("deleted", ErrorSeverity.Info, $"\"{item.Name}\" was deleted", ""));
         CanRestoreDeleted = true;
     }
@@ -218,10 +219,15 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         // The result of a new action replaces the message about the last one.
         CloseNotice();
-        _lastAction = action;
         if (tile is not null) tile.IsBusy = true;
-        await action();
-        if (tile is not null) tile.IsBusy = false;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            if (tile is not null) tile.IsBusy = false;
+        }
     }
 
     private void Show(AppError error)
@@ -233,8 +239,8 @@ internal sealed partial class MainViewModel : ObservableObject, IDisposable
         NoticeCount = repeated ? NoticeCount + 1 : 1;
         Notice = error;
         CanRestoreDeleted = false;
-        _retry = _lastAction;
-        CanRetry = error.CanRetry && _retry is not null;
+        _retry = _app.RetryOf(error);
+        CanRetry = _retry is not null;
         if (error.Severity != ErrorSeverity.Error) _hideNotice.Start();
     }
 

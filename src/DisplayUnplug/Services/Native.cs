@@ -32,6 +32,20 @@ internal static partial class Native
         public short Name;
     }
 
+    /// <summary>The start of every device message.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DeviceInterfaceHeader
+    {
+        public int Size, DeviceType, Reserved;
+        public Guid Class;
+    }
+
+    [LibraryImport("user32.dll")]
+    public static partial int GetKeyboardLayoutList(int count, [Out] nint[]? layouts);
+
+    [LibraryImport("user32.dll")]
+    public static partial int ToUnicodeEx(uint key, uint scanCode, byte[] state, [Out] ushort[] text, int length, uint flags, nint layout);
+
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool RegisterHotKey(nint window, int id, uint modifiers, uint key);

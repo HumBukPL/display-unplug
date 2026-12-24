@@ -35,6 +35,27 @@ internal sealed record Shortcut(ModifierKeys Modifiers, Key Key)
         return functionKey || strong != ModifierKeys.None ? new Shortcut(modifiers, key) : null;
     }
 
+    /// <summary>The letter this combination types, e.g. with AltGr on a Polish keyboard. A shortcut would block it.</summary>
+    public string? TypedText()
+    {
+        const byte pressed = 0x80;
+        const uint keepKeyboardState = 4;
+        if (!Modifiers.HasFlag(ModifierKeys.Control | ModifierKeys.Alt) || Modifiers.HasFlag(ModifierKeys.Windows)) return null;
+
+        var state = new byte[256];
+        state[0x11] = state[0x12] = pressed;
+        if (Modifiers.HasFlag(ModifierKeys.Shift)) state[0x10] = pressed;
+        var layouts = new nint[Native.GetKeyboardLayoutList(0, null)];
+        _ = Native.GetKeyboardLayoutList(layouts.Length, layouts);
+        foreach (var layout in layouts)
+        {
+            var text = new ushort[8];
+            var length = Native.ToUnicodeEx((uint)KeyInterop.VirtualKeyFromKey(Key), 0, state, text, text.Length, keepKeyboardState, layout);
+            if (length > 0 && !char.IsControl((char)text[0])) return string.Concat(text.Take(length).Select(c => (char)c));
+        }
+        return null;
+    }
+
     public override string ToString()
     {
         var parts = new List<string>();

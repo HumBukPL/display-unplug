@@ -36,6 +36,7 @@ public partial class MainWindow : Window
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.NoticeCount)) Counter.Text = _model.NoticeCount > 1 ? $" ({_model.NoticeCount})" : "";
         if (e.PropertyName != nameof(MainViewModel.Page) || !SystemParameters.ClientAreaAnimation) return;
         UIElement page = _model.Page switch { Page.Settings => SettingsPage, Page.Log => LogPage, _ => DisplaysPage };
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));

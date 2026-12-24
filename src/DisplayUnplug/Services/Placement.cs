@@ -9,6 +9,13 @@ internal static class Placement
     private const uint NoSize = 0x1, NoZOrder = 0x4, NoActivate = 0x10;
     private const uint NearestMonitor = 2;
 
+    /// <summary>Moves a new window to the primary display before it is shown, so that it never appears on a dark one.</summary>
+    public static void Prepare(Window window)
+    {
+        new WindowInteropHelper(window).EnsureHandle();
+        Center(window);
+    }
+
     /// <summary>Center of the display that contains the point.</summary>
     public static void Center(Window window, int x = 0, int y = 0) => Move(window, x, y, area =>
         (rect) => (area.Left + (area.Width - rect.Width) / 2, area.Top + (area.Height - rect.Height) / 2));

@@ -36,7 +36,12 @@ public partial class ToastWindow : Window
         MouseEnter += (_, _) => _timer.Stop();
         MouseLeave += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();
-        ContentRendered += (_, _) => Placement.Corner(this);
+        ContentRendered += (_, _) =>
+        {
+            // Invisible until it is in the corner.
+            Placement.Corner(this);
+            Opacity = 1;
+        };
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();

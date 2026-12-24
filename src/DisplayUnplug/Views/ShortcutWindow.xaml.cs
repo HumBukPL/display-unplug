@@ -57,7 +57,8 @@ public partial class ShortcutWindow : Window
         var text = shortcut.ToString();
         Keys.Text = text.Replace("+", " + ");
         var free = text == _current || _hotkeys.IsFree(shortcut);
-        Problem.Text = free ? "" : $"{text} is already used. Try another combination.";
+        Problem.Text = !free ? $"{text} is already used. Try another combination."
+            : shortcut.TypedText() is { } typed ? $"On your keyboard this types \"{typed}\", which would no longer work." : "";
         Save.IsEnabled = free && text != _current;
         _result = text;
     }

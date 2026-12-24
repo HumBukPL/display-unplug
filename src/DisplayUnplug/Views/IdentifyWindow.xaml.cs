@@ -20,7 +20,11 @@ public partial class IdentifyWindow : Window
         {
             if (now.Find(tile.DevicePath)?.Mode is not { } mode) continue;
             var window = new IdentifyWindow { DataContext = tile };
-            window.ContentRendered += (_, _) => Placement.Center(window, mode.X + mode.Width / 2, mode.Y + mode.Height / 2);
+            window.ContentRendered += (_, _) =>
+            {
+                Placement.Center(window, mode.X + mode.Width / 2, mode.Y + mode.Height / 2);
+                window.Opacity = 1;
+            };
             Open.Add(window);
             window.Show();
         }

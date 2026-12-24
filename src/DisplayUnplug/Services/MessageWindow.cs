@@ -6,7 +6,7 @@ namespace DisplayUnplug.Services;
 /// <summary>Hidden top-level window for display events and shortcuts. Message-only windows get no broadcasts.</summary>
 internal sealed class MessageWindow : IDisposable
 {
-    private const int DeviceArrival = 0x8000, DeviceRemoved = 0x8004;
+    private const int DeviceArrival = 0x8000, DeviceRemoved = 0x8004, DeviceInterface = 5;
     private const int ResumeAutomatic = 0x12, ResumeByUser = 0x7, PowerSettingChange = 0x8013;
     private const int ConsoleConnect = 1, RemoteConnect = 3, SessionLock = 7, SessionUnlock = 8;
 
@@ -26,7 +26,7 @@ internal sealed class MessageWindow : IDisposable
         var filter = new Native.DeviceInterfaceFilter
         {
             Size = Marshal.SizeOf<Native.DeviceInterfaceFilter>(),
-            DeviceType = 5,
+            DeviceType = DeviceInterface,
             Class = MonitorInterface,
         };
         _device = Native.RegisterDeviceNotification(_source.Handle, ref filter, 0);
@@ -60,7 +60,9 @@ internal sealed class MessageWindow : IDisposable
                 DisplaysChanged?.Invoke(false);
                 break;
 
-            case Native.WM_DEVICECHANGE when wParam is DeviceArrival or DeviceRemoved:
+            // USB drives announce themselves to every window, so check that it is a monitor.
+            case Native.WM_DEVICECHANGE when wParam is DeviceArrival or DeviceRemoved
+                && Marshal.PtrToStructure<Native.DeviceInterfaceHeader>(lParam) is { DeviceType: DeviceInterface } device && device.Class == MonitorInterface:
             case Native.WM_POWERBROADCAST when wParam is ResumeAutomatic or ResumeByUser:
                 DisplaysChanged?.Invoke(true);
                 break;
@@ -86,7 +88,7 @@ internal sealed class MessageWindow : IDisposable
 
     private void Pause(ref bool reason, bool value)
     {
-        if (reason == value) return;
+        if (reason == value && value) return;
         reason = value;
         PausedChanged?.Invoke(_asleep || _locked || _remote);
     }

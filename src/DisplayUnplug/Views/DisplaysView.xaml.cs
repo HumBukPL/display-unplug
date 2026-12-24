@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,22 +9,9 @@ namespace DisplayUnplug.Views;
 
 public partial class DisplaysView : UserControl
 {
-    public DisplaysView()
-    {
-        InitializeComponent();
-        DataContextChanged += (_, e) =>
-        {
-            if (e.OldValue is MainViewModel old) old.PropertyChanged -= OnModelChanged;
-            if (e.NewValue is MainViewModel model) model.PropertyChanged += OnModelChanged;
-        };
-    }
+    public DisplaysView() => InitializeComponent();
 
     private MainViewModel Model => (MainViewModel)DataContext;
-
-    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MainViewModel.NoticeCount)) Counter.Text = Model.NoticeCount > 1 ? $" ({Model.NoticeCount})" : "";
-    }
 
     private void OnAreaSizeChanged(object sender, SizeChangedEventArgs e) => Model.Resize(e.NewSize);
 

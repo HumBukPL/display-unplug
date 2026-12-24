@@ -5,9 +5,59 @@
         Title="DisplayUnplug" Icon="/Assets/app.ico" Width="920" Height="640" MinWidth="720" MinHeight="520"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen">
-  <Grid Margin="24,8,24,0">
-    <v:DisplaysView x:Name="DisplaysPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Displays}" />
-    <v:SettingsView x:Name="SettingsPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Settings}" />
-    <v:LogView x:Name="LogPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Log}" />
-  </Grid>
+  <DockPanel Margin="24,8,24,0">
+    <Border DockPanel.Dock="Bottom" CornerRadius="8" BorderThickness="1" Padding="14,8,8,8" Margin="0,0,0,8"
+            Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+            Visibility="{Binding Notice, Converter={StaticResource VisibleWhen}}" AutomationProperties.LiveSetting="Assertive">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Notice.Severity}" Value="Error">
+              <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <DockPanel>
+        <TextBlock Margin="0,0,12,0" FontSize="18">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+              <Setter Property="Text" Value="&#xE946;" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Notice.Severity}" Value="Warning">
+                  <Setter Property="Text" Value="&#xE7BA;" />
+                  <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Notice.Severity}" Value="Error">
+                  <Setter Property="Text" Value="&#xE783;" />
+                  <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" FontSize="12" Command="{Binding CloseNoticeCommand}" Content="&#xE8BB;" AutomationProperties.Name="Close" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding ShowDetailsCommand}" Content="Details" Margin="4,0"
+                Visibility="{Binding Notice.Operation, Converter={StaticResource VisibleWhen}}" />
+        <Button DockPanel.Dock="Right" Command="{Binding RetryCommand}" Content="Try again" Height="32" Padding="12,0"
+                Visibility="{Binding CanRetry, Converter={StaticResource VisibleWhen}}" />
+        <Button DockPanel.Dock="Right" Command="{Binding RestoreDeletedCommand}" Content="Undo" Height="32" Padding="12,0"
+                Visibility="{Binding CanRestoreDeleted, Converter={StaticResource VisibleWhen}}" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding Notice.Title, Mode=OneWay}" /><Run x:Name="Counter" />
+          </TextBlock>
+          <TextBlock Style="{StaticResource Secondary}" Text="{Binding Notice.Text}" TextWrapping="Wrap"
+                     Visibility="{Binding Notice.Text, Converter={StaticResource VisibleWhen}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <v:DisplaysView x:Name="DisplaysPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Displays}" />
+      <v:SettingsView x:Name="SettingsPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Settings}" />
+      <v:LogView x:Name="LogPage" Visibility="{Binding Page, Converter={StaticResource VisibleWhen}, ConverterParameter=Log}" />
+    </Grid>
+  </DockPanel>
 </Window>

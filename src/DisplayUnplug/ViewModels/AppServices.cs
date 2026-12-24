@@ -20,6 +20,8 @@ internal sealed class AppServices
     /// <summary>In-memory displays: never touch the registry or real displays.</summary>
     public required bool IsDemo { get; init; }
 
+    private (string Name, Func<Task> Run)? _last;
+
     public AppSettings Settings { get; private set; } = new();
 
     /// <summary>Raised on the UI thread for problems from any part of the app.</summary>
@@ -42,7 +44,22 @@ internal sealed class AppServices
 
     public Task ApplyAsync(Configuration c) => Run(new DisplayAction.Apply(c), $"Configuration \"{c.Name}\" applied", $"\"{c.Name}\" could not be applied");
 
-    public Task Run(DisplayAction action, string done, string failure) => Coordinator.RunAsync(action, done, failure);
+    /// <summary>Remembered for "Try again", also when it came from the tray or a shortcut.</summary>
+    public Task Run(DisplayAction action, string done, string failure)
+    {
+        _last = (action.GetType().Name, () => Run(action, done, failure));
+        return Coordinator.RunAsync(action, done, failure);
+    }
+
+    public Task UndoAsync()
+    {
+        _last = ("Undo", UndoAsync);
+        return Coordinator.UndoAsync();
+    }
+
+    /// <summary>The action that caused the problem. Null when it cannot be repeated, e.g. because the guard did it.</summary>
+    public Func<Task>? RetryOf(AppError error) =>
+        error.CanRetry && _last is { } last && error.Operation?.StartsWith(last.Name + "-", StringComparison.Ordinal) == true ? last.Run : null;
 
     public void Load(AppSettings settings) => Settings = settings;
 

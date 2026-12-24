@@ -54,9 +54,11 @@ public partial class App : Application
         Connect(app);
         if (!e.Args.Contains("--minimized") || !app.Settings.StartMinimized) OpenWindow();
         await app.Coordinator.StartAsync();
+
+        // Before the guard, which would hide displays first.
+        if (activateAll) await app.ActivateAllAsync();
         await app.Guard.StartAsync();
         UpdateShortcuts(tellAboutConflicts: true);
-        if (activateAll) await app.ActivateAllAsync();
 
         _instance.Listen(() => Dispatcher.BeginInvoke(OpenWindow), () => Dispatcher.BeginInvoke(() => app.ActivateAllAsync()));
         app.Log.Write(LogLevel.Info, "displays", "Display list", DisplayLogData.From(app.Coordinator.View.Now));
@@ -156,6 +158,7 @@ public partial class App : Application
         {
             _confirm = new ConfirmWindow(_app.Coordinator, until.Value);
             _confirm.Closed += (_, _) => _confirm = null;
+            Placement.Prepare(_confirm);
             _confirm.Show();
         }
         else if (until is null)
@@ -169,9 +172,10 @@ public partial class App : Application
     private void OnReported(AppError error)
     {
         if (_window is { IsVisible: true, WindowState: not WindowState.Minimized }) return;
-        _toasts!.Show(error.Operation is { } operation
-            ? new Toast(error.Title, error.Text, ToastTime, ("Details", () => OpenLog(operation)))
-            : new Toast(error.Title, error.Text, ToastTime));
+        var actions = new List<(string, Action)>();
+        if (error.Id == "rollback-failed") actions.Add(("Activate all", () => _ = _app!.ActivateAllAsync()));
+        if (error.Operation is { } operation) actions.Add(("Details", () => OpenLog(operation)));
+        _toasts!.Show(new Toast(error.Title, error.Text, ToastTime, [.. actions]));
     }
 
     private void UpdateShortcuts(bool tellAboutConflicts)
@@ -249,10 +253,13 @@ public partial class App : Application
     {
         if (_exiting) return;
         _exiting = true;
+        _app!.Hotkeys.Dispose();
         _messages?.Dispose();
-        await _app!.Coordinator.MarkCleanExitAsync();
+
+        // Going back from an unconfirmed layout must not wake the guard during the exit.
+        await _app.Guard.PauseAsync(true);
+        await _app.Coordinator.MarkCleanExitAsync();
         _confirm?.Finish();
-        _app.Hotkeys.Dispose();
         _app.Accent.Dispose();
         _tray?.Dispose();
         _app.Log.Write(LogLevel.Info, "app", "Ended");
