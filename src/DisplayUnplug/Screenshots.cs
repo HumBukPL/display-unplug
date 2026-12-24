@@ -33,6 +33,13 @@ internal static class Screenshots
         await c.RenameConfigurationAsync(racing, "Racing");
         await c.SetShortcutAsync(racing, "Ctrl+Alt+2");
         await Save(window, folder, "tv-only");
+        model.Configurations[1].IsEditing = true;
+        await Save(window, folder, "rename");
+        model.Configurations[1].IsEditing = false;
+        var more = Find<System.Windows.Controls.Button>(window).First(b => b.ContextMenu is not null && b.Content is "\uE712");
+        more.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        await Save(more.ContextMenu, folder, "card-menu", fill: true);
+        more.ContextMenu.IsOpen = false;
         await app.ApplyAsync(c.View.Configurations[0]);
         await c.KeepAsync();
 
@@ -66,6 +73,16 @@ internal static class Screenshots
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         await Save(window, folder, "small");
+    }
+
+    private static IEnumerable<T> Find<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) yield return match;
+            foreach (var deeper in Find<T>(child)) yield return deeper;
+        }
     }
 
     private static async Task Save(Window window, string folder, string name)

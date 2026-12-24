@@ -171,9 +171,8 @@
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
-                      <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                   Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}, ConverterParameter=!}" />
+                      <StackPanel VerticalAlignment="Bottom" Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}, ConverterParameter=!}">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
                         <DockPanel ToolTip="{Binding Audio}" Visibility="{Binding Audio, Converter={StaticResource VisibleWhen}}">
                           <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE767;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,6,0" />
@@ -186,7 +185,8 @@
                           Click="OnMoreClick" Tag="{Binding DataContext, ElementName=Root}"
                           AutomationProperties.Name="{Binding Name, StringFormat=More options for {0}}">
                     <Button.ContextMenu>
-                      <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                      <!-- The font would otherwise come from the button, which only has icons. -->
+                      <ContextMenu FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
                         <MenuItem Header="Apply" Command="{Binding Tag.ApplyConfigurationCommand}" CommandParameter="{Binding DataContext}" />
                         <MenuItem Header="Rename" Command="{Binding Tag.RenameCommand}" CommandParameter="{Binding DataContext}" />
                         <MenuItem Header="Update with current layout" Command="{Binding Tag.UpdateConfigurationCommand}" CommandParameter="{Binding DataContext}" />
@@ -195,7 +195,7 @@
                       </ContextMenu>
                     </Button.ContextMenu>
                   </Button>
-                  <TextBox Text="{Binding Name, Mode=OneWay}" MaxLength="60" VerticalAlignment="Bottom" Margin="6,0,6,24" Padding="5,2" MinHeight="0" Height="28"
+                  <TextBox Text="{Binding Name, Mode=OneWay}" MaxLength="60" VerticalAlignment="Bottom" Margin="10,0,10,14" Padding="5,2" MinHeight="0" Height="28"
                            AutomationProperties.Name="Configuration name" Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}}"
                            IsVisibleChanged="OnEditorVisible" KeyDown="OnEditorKey" LostKeyboardFocus="OnEditorLeft" />
                 </Grid>
