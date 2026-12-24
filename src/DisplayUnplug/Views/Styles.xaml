@@ -186,7 +186,7 @@
     </Setter>
   </Style>
 
-  <!-- Saved configuration and other clickable cards -->
+  <!-- Clickable card -->
   <Style x:Key="CardButton" TargetType="Button">
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />

@@ -134,17 +134,18 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Grid Height="106" Margin="4">
-                  <Button Command="{Binding DataContext.ApplyConfigurationCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="11,10"
-                          AutomationProperties.Name="{Binding Name, StringFormat=Apply {0}}">
-                    <Button.Style>
-                      <Style TargetType="Button" BasedOn="{StaticResource CardButton}">
+                  <!-- Only the Apply button changes displays, so a stray click on the card does nothing. -->
+                  <Border CornerRadius="8" BorderThickness="1" Padding="11,10" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding IsActive}" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                           </DataTrigger>
                         </Style.Triggers>
                       </Style>
-                    </Button.Style>
+                    </Border.Style>
                     <DockPanel>
                       <ItemsControl DockPanel.Dock="Top" Height="22" ItemsSource="{Binding Cells}" Focusable="False">
                         <ItemsControl.ItemsPanel>
@@ -173,14 +174,22 @@
                       </ItemsControl>
                       <StackPanel VerticalAlignment="Bottom" Visibility="{Binding IsEditing, Converter={StaticResource VisibleWhen}, ConverterParameter=!}">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" TextTrimming="CharacterEllipsis" />
-                        <DockPanel ToolTip="{Binding Audio}" Visibility="{Binding Audio, Converter={StaticResource VisibleWhen}}">
-                          <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE767;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,6,0" />
-                          <TextBlock Style="{StaticResource Secondary}" Text="{Binding Audio}" TextTrimming="CharacterEllipsis" />
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="Apply" Height="28" MinHeight="0" Padding="10,0" Margin="8,0,0,0" VerticalAlignment="Bottom"
+                                  Command="{Binding DataContext.ApplyConfigurationCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                  AutomationProperties.Name="{Binding Name, StringFormat=Apply {0}}"
+                                  Visibility="{Binding IsActive, Converter={StaticResource VisibleWhen}, ConverterParameter=!}" />
+                          <StackPanel VerticalAlignment="Bottom">
+                            <TextBlock Style="{StaticResource Secondary}" Text="{Binding Note}" ToolTip="{Binding Note}" TextTrimming="CharacterEllipsis" />
+                            <DockPanel ToolTip="{Binding Audio}" Visibility="{Binding Audio, Converter={StaticResource VisibleWhen}}">
+                              <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE767;" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,6,0" />
+                              <TextBlock Style="{StaticResource Secondary}" Text="{Binding Audio}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                          </StackPanel>
                         </DockPanel>
                       </StackPanel>
                     </DockPanel>
-                  </Button>
+                  </Border>
                   <Button Style="{StaticResource IconButton}" Content="&#xE712;" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
                           Click="OnMoreClick" Tag="{Binding DataContext, ElementName=Root}"
                           AutomationProperties.Name="{Binding Name, StringFormat=More options for {0}}">
