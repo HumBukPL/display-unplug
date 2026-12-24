@@ -75,8 +75,9 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     /// <summary>Reads the displays again without changing them.</summary>
     public Task RefreshAsync() => ExclusiveAsync("Refresh", _ => { Refresh(); return Task.CompletedTask; }, quiet: true);
 
+    /// <param name="doneTitle">What the activity log says, e.g. "LG TV hidden".</param>
     /// <param name="failureTitle">What to say when Windows refuses, e.g. "LG TV could not be hidden".</param>
-    public Task RunAsync(DisplayAction action, string failureTitle) => ExclusiveAsync(action.GetType().Name, async operation =>
+    public Task RunAsync(DisplayAction action, string doneTitle, string failureTitle) => ExclusiveAsync(action.GetType().Name, async operation =>
     {
         // Rescue must also work while the confirmation is open. Anything else has to wait for an answer.
         if (_unconfirmed is not null)
@@ -88,7 +89,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
         Refresh();
         Capture();
         await PerformAsync(ActionPlanner.Plan(action, _state, _now),
-            action is DisplayAction.ActivateAll ? AppError.GpuLimit() : AppError.Rejected(failureTitle), operation);
+            action is DisplayAction.ActivateAll ? AppError.GpuLimit() : AppError.Rejected(failureTitle), operation, doneTitle);
     });
 
     public Task UndoAsync() => ExclusiveAsync("Undo", async operation =>
@@ -105,7 +106,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
         var hides = _now.Active.Any(d => layout.Items.All(i => i.DevicePath != d.DevicePath));
         var state = undo.State with { CleanExit = false };
         await PerformAsync(new ActionPlan(state, layout, hides || !_now.IsActive(layout.Primary)),
-            AppError.Rejected("The change could not be undone"), operation, isUndo: true);
+            AppError.Rejected("The change could not be undone"), operation, "Last change undone", isUndo: true);
     });
 
     /// <summary>The user sees the new layout and wants to keep it.</summary>
@@ -127,6 +128,8 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
             result = true;
             if (decision.Goal is null)
             {
+                if (decision.AcceptedByUser.Count > 0)
+                    log?.Write(LogLevel.Info, ActivityLog.Result, "Displays were turned on outside DisplayUnplug, keeping them on", null, operation);
                 if (_state != decision.State) store.Save(decision.State);
                 _state = decision.State;
                 return;
@@ -138,6 +141,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
             if (outcome.Status == ApplyStatus.Applied)
             {
                 Accept(decision.State, outcome.After!);
+                log?.Write(LogLevel.Info, ActivityLog.Result, Describe(decision), null, operation);
             }
             else
             {
@@ -147,6 +151,12 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
             }
         }, quiet: true);
         return result;
+    }
+
+    private static string Describe(GuardDecision decision)
+    {
+        var names = string.Join(", ", decision.HiddenAgain.Select(p => decision.State.Find(p)!.Name));
+        return names.Length > 0 ? $"{names} hidden again" : "Displays restored after one came back";
     }
 
     public Task<Guid> SaveConfigurationAsync() => ChangeConfigurationsAsync(list =>
@@ -198,7 +208,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
         store.Save(_state);
     }, quiet: true);
 
-    private async Task PerformAsync(ActionPlan plan, AppError failure, string operation, bool isUndo = false)
+    private async Task PerformAsync(ActionPlan plan, AppError failure, string operation, string doneTitle, bool isUndo = false)
     {
         if (plan.Refusal is not null)
         {
@@ -237,6 +247,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
             }
 
             Accept(plan.State with { PreferredPrimary = plan.Goal.Primary }, outcome.After!);
+            log?.Write(LogLevel.Info, ActivityLog.Result, doneTitle, null, operation);
             _undo = isUndo ? null : before;
             if (plan.NeedsConfirmation) AskForConfirmation(before);
             else store.DeleteRollback();
@@ -310,7 +321,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     private async Task RevertCoreAsync(string operation)
     {
         if (_unconfirmed is not { } before) return;
-        log?.Write(LogLevel.Info, "app", "The new layout was not kept", null, operation);
+        log?.Write(LogLevel.Info, ActivityLog.Result, "Layout not confirmed, going back", null, operation);
         if (await GoBackAsync(before, operation)) store.DeleteRollback();
         else Report(AppError.RollbackFailed(), operation);
         StopConfirmation();
@@ -369,7 +380,7 @@ public sealed class DisplayCoordinator(IDisplayApi api, Store store, IClock cloc
     private void Report(AppError error, string operation)
     {
         var level = error.Severity switch { ErrorSeverity.Error => LogLevel.Error, ErrorSeverity.Warning => LogLevel.Warning, _ => LogLevel.Info };
-        log?.Write(level, "result", $"{error.Title}. {error.Text}", null, operation);
+        log?.Write(level, ActivityLog.Result, $"{error.Title}. {error.Text}", null, operation);
         Reported?.Invoke(error with { Operation = operation });
     }
 

@@ -63,3 +63,44 @@ public sealed class DiagnosticsTests : IDisposable
         log.Write(LogLevel.Error, "test", "Nowhere to go");
     }
 }
+
+public sealed class ActivityLogTests
+{
+    [Fact]
+    public void Lines_of_one_operation_become_one_row_and_clear_removes_them()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "DisplayUnplug.Tests", Guid.NewGuid().ToString("N"));
+        using (var log = new FileLog(folder, "test"))
+        {
+            log.Write(LogLevel.Info, "displays", "Display list");
+            log.Write(LogLevel.Info, "apply", "Layout accepted", new JsonObject { ["strategy"] = "S1" }, "op1");
+            log.Write(LogLevel.Info, ActivityLog.Result, "TV hidden", null, "op1");
+            log.Write(LogLevel.Warning, "guard", "The correction failed", null, "op2");
+            log.Flush();
+
+            var rows = ActivityLog.Read(log.Files);
+            Assert.Equal(["TV hidden", "The correction failed"], rows.Select(r => r.Text).Order(StringComparer.Ordinal));
+            Assert.Contains("strategy: S1", rows.Single(r => r.Operation == "op1").Details);
+            Assert.Contains("Display list", ActivityLog.Report("info", log.Files));
+
+            log.Clear();
+            Assert.Empty(ActivityLog.Read(log.Files));
+        }
+        Directory.Delete(folder, recursive: true);
+    }
+}
+
+public sealed class FileLogCrashTests
+{
+    [Fact]
+    public void Lines_reach_the_file_without_a_flush()
+    {
+        var folder = Directory.CreateTempSubdirectory("DisplayUnplug.Tests").FullName;
+        using (var log = new FileLog(folder, "app"))
+        {
+            log.Write(LogLevel.Info, "app", "Started");
+            Assert.True(SpinWait.SpinUntil(() => File.Exists(log.CurrentFile) && new FileInfo(log.CurrentFile).Length > 0, TimeSpan.FromSeconds(5)));
+        }
+        Directory.Delete(folder, recursive: true);
+    }
+}

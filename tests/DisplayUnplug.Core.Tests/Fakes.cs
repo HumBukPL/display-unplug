@@ -94,7 +94,7 @@ internal sealed class Desk : IDisposable
         await Guard.StartAsync();
     }
 
-    public Task Do(DisplayAction action) => Coordinator.RunAsync(action, "Failed");
+    public Task Do(DisplayAction action) => Coordinator.RunAsync(action, "Done", "Failed");
 
     public async Task OnlyTvAsync()
     {

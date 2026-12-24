@@ -25,6 +25,7 @@ public sealed class FileLog : IDisposable
     private readonly int _maxFiles;
     private readonly Task _writer;
 
+    // A line to write, a flush request, or neither: delete everything.
     private sealed record Item(string? Line, ManualResetEventSlim? Flushed);
 
     /// <param name="name">File name prefix, one per program, so two programs never share a file.</param>
@@ -41,6 +42,16 @@ public sealed class FileLog : IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DisplayUnplug", "logs");
 
     public string CurrentFile => FilePath(0);
+
+    /// <summary>All log files, oldest first.</summary>
+    public IReadOnlyList<string> Files => Enumerable.Range(0, _maxFiles).Reverse().Select(FilePath).Where(File.Exists).ToList();
+
+    /// <summary>Deletes all lines written so far.</summary>
+    public void Clear()
+    {
+        _queue.Writer.TryWrite(new Item(null, null));
+        Flush();
+    }
 
     /// <param name="flush">Waits until the line is on disk. Errors always do.</param>
     public void Write(LogLevel level, string category, string message,
@@ -99,10 +110,19 @@ public sealed class FileLog : IDisposable
                         stream = Open();
                     }
                     stream.Write(bytes);
+
+                    // Hands the line to Windows, so that it survives when the process is killed.
+                    stream.Flush();
+                }
+                else if (item.Flushed is not null)
+                {
+                    stream?.Flush(flushToDisk: true);
                 }
                 else
                 {
-                    stream?.Flush(flushToDisk: true);
+                    stream?.Dispose();
+                    stream = null;
+                    foreach (var file in Files) File.Delete(file);
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
