@@ -2,7 +2,7 @@ using System.Windows.Input;
 
 namespace DisplayUnplug.Services;
 
-/// <summary>A key combination stored as text, e.g. "Ctrl+Alt+Shift+A".</summary>
+/// <summary>A key combination stored as text, e.g. "Ctrl+Alt+Shift+F12".</summary>
 internal sealed record Shortcut(ModifierKeys Modifiers, Key Key)
 {
     public static Shortcut? Parse(string? text)

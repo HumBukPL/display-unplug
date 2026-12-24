@@ -22,7 +22,19 @@ public sealed class Store
     public ConfigurationList LoadConfigurations() => Load("configurations.json", StorageJson.Default.ConfigurationList, s => s.Items is not null && s.SchemaVersion == 1) ?? ConfigurationList.Empty;
     public void Save(ConfigurationList value) => Save("configurations.json", value, StorageJson.Default.ConfigurationList);
 
-    public AppSettings LoadSettings() => Load("settings.json", StorageJson.Default.AppSettings, s => s.SchemaVersion == 1) ?? new AppSettings();
+    public AppSettings LoadSettings()
+    {
+        var settings = Load("settings.json", StorageJson.Default.AppSettings, s => s.SchemaVersion is 1 or 2) ?? new AppSettings();
+        if (settings.SchemaVersion == 2) return settings;
+
+        // The first default typed a letter on some keyboards, e.g. the Polish one.
+        return settings with
+        {
+            RescueShortcut = settings.RescueShortcut == "Ctrl+Alt+Shift+A" ? new AppSettings().RescueShortcut : settings.RescueShortcut,
+            SchemaVersion = 2,
+        };
+    }
+
     public void Save(AppSettings value) => Save("settings.json", value, StorageJson.Default.AppSettings);
 
     public PendingRollback? LoadRollback() => Load("pending-rollback.json", StorageJson.Default.PendingRollback, s => s.State is not null && s.Layout is not null && s.SchemaVersion == 1);

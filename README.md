@@ -37,7 +37,7 @@ Get the `.exe` from Releases and put it in a folder where it can stay. The file 
 ## If your screen goes black
 
 1. Wait 15 seconds. An unconfirmed change goes back by itself.
-2. Press **Ctrl+Alt+Shift+A**. It activates every display while the app is running.
+2. Press **Ctrl+Alt+Shift+F12**. It activates every display while the app is running.
 3. Press **Win+P**, then the down arrow and Enter, to pick another Windows mode.
 4. Press **Win+R** and run `"C:\path\to\DisplayUnplug.exe" --activate-all`.
 5. Restart the PC, or unplug the cable of the display you do not need.

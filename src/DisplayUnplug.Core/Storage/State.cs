@@ -67,9 +67,9 @@ public sealed record AppSettings(
     bool GuardEnabled = true,
     bool CloseToTray = true,
     bool CloseHintShown = false,
-    string RescueShortcut = "Ctrl+Alt+Shift+A",
+    string RescueShortcut = "Ctrl+Alt+Shift+F12",
     string Accent = "Windows",
-    int SchemaVersion = 1);
+    int SchemaVersion = 2);
 
 [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(DisplayState))]
