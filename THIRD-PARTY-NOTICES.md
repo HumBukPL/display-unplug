@@ -26,3 +26,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Libraries in the released app
+
+These are used under the MIT License, with the same terms as above:
+
+- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon): Copyright (c) 2020 havendv
+- [.NET Community Toolkit](https://github.com/CommunityToolkit/dotnet): Copyright (c) .NET Foundation and Contributors
+
+The installer and the full build also contain the .NET runtime and WPF,
+Copyright (c) .NET Foundation and Contributors, under the MIT License. See the
+notices of the [runtime](https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT)
+and of [WPF](https://github.com/dotnet/wpf/blob/main/THIRD-PARTY-NOTICES.TXT).
