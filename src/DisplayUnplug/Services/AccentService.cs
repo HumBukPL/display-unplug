@@ -54,7 +54,11 @@ internal sealed class AccentService : IDisposable
             return;
         }
 
-        var color = IsDark ? accent.Dark : accent.Light;
+        Set(IsDark ? accent.Dark : accent.Light);
+    }
+
+    internal void Set(Color color)
+    {
         foreach (var (key, opacity) in Brushes)
         {
             var brush = new SolidColorBrush(color) { Opacity = opacity };

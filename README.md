@@ -1,8 +1,25 @@
+<div align="center">
+
 # DisplayUnplug
 
-Turn monitors and TVs off in Windows 11 as if you had pulled the cable, and keep them off.
+**Turn monitors and TVs off in Windows 11 as if you had pulled the cable, and keep them off.**
+
+[![Latest release](https://img.shields.io/github/v/release/HumBukPL/display-unplug?label=release&color=0078d4)](https://github.com/HumBukPL/display-unplug/releases/latest)
+![Windows 11](https://img.shields.io/badge/runs_on-Windows_11-5b8def)
+![.NET 10 and WPF](https://img.shields.io/badge/made_with-.NET_10_·_WPF-b07cff)
+![No administrator rights](https://img.shields.io/badge/admin_rights-not_needed-7fc98b)
+![No network access](https://img.shields.io/badge/network-never_used-d97757)
+[![MIT license](https://img.shields.io/badge/license-MIT-8e8e99)](LICENSE)
+
+### [⬇ Download the installer](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug-Setup.exe)
+
+[Portable .exe](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug.exe) · [Small .exe](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug-small.exe) · [All releases](https://github.com/HumBukPL/display-unplug/releases)
 
 ![The main window with three active displays and a hidden TV](docs/screenshot.png)
+
+[Why](#why) · [Features](#features) · [Install](#install) · [How to use it](#how-to-use-it) · [Known limitations](#known-limitations) · [Black screen?](#if-your-screen-goes-black) · [Build](#build-from-source) · [License](#license)
+
+</div>
 
 ## Why
 
@@ -21,17 +38,23 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 ## Requirements
 
 - Windows 11
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) only for the small portable build. The installer and the full build need nothing else.
+- A 64-bit PC
 
 Tested on Windows 11 Pro 26H2 (build 26300.10251) with an NVIDIA graphics card. Other Windows 11 versions and AMD or Intel graphics should work but have not been tested.
 
 ## Install
 
-Download `DisplayUnplug-Setup.exe` from Releases and run it. It installs for your account only and needs no administrator rights. To update, run a newer one: it closes the app, replaces it and keeps your settings.
+| File | What it is | Needs |
+|---|---|---|
+| [`DisplayUnplug-Setup.exe`](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug-Setup.exe) | **Installer, recommended.** Adds the app to the Start menu and to Windows Settings > Apps | Nothing else |
+| [`DisplayUnplug.exe`](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug.exe) | Portable, about 140 MB. Runs without installing | Nothing else |
+| [`DisplayUnplug-small.exe`](https://github.com/HumBukPL/display-unplug/releases/latest/download/DisplayUnplug-small.exe) | Portable, about 2 MB. Runs without installing | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
 
-The file is not signed, so SmartScreen may warn you: choose **More info > Run anyway** if you trust it.
+The installer works for your account only and needs no administrator rights. To update, run a newer one: it closes the app, replaces it and keeps your settings.
 
-To use the app without installing it, put `DisplayUnplug.exe` in a folder where it can stay.
+Put a portable `.exe` in a folder where it can stay. All three use the same settings, so you can switch between them.
+
+The files are not signed, so SmartScreen may warn you: choose **More info > Run anyway** if you trust them.
 
 ## How to use it
 
@@ -57,7 +80,7 @@ What helps:
 1. Wait 15 seconds. An unconfirmed change goes back by itself.
 2. Press **Ctrl+Alt+Shift+F12**. It activates every display while the app is running.
 3. Press **Win+P**, then the down arrow and Enter, to pick another Windows mode.
-4. Press **Win+R** and run `"C:\path\to\DisplayUnplug.exe" --activate-all`.
+4. Press **Win+R** and run `"%LocalAppData%\Programs\DisplayUnplug\DisplayUnplug.exe" --activate-all`, or the path of your portable `.exe`.
 5. Restart the PC, or unplug the cable of the display you do not need.
 
 ## How it works

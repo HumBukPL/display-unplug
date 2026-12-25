@@ -14,6 +14,9 @@ namespace DisplayUnplug;
 /// <summary>Renders the main views of the demo to files: --demo --screenshots folder.</summary>
 internal static class Screenshots
 {
+    /// <summary>The default accent of Windows, whatever this computer uses.</summary>
+    private static readonly Color Blue = Color.FromRgb(0x4C, 0xC2, 0xFF), DarkBlue = Color.FromRgb(0x00, 0x5F, 0xB8);
+
     public static async Task TakeAsync(AppServices app, MainWindow window, TrayService tray, string folder)
     {
         Directory.CreateDirectory(folder);
@@ -46,7 +49,7 @@ internal static class Screenshots
         foreach (var (theme, name) in new[] { (ThemeMode.Dark, "dark"), (ThemeMode.Light, "light") })
         {
             Application.Current.ThemeMode = theme;
-            app.Accent.Apply(app.Settings.Accent);
+            app.Accent.Set(theme == ThemeMode.Dark ? Blue : DarkBlue);
             await Save(window, folder, $"main-{name}");
             model.OpenSettingsCommand.Execute(null);
             await Save(window, folder, $"settings-{name}");
