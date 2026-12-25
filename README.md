@@ -23,6 +23,8 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 - Windows 11
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) only for the small portable build. The installer and the full build need nothing else.
 
+Tested on Windows 11 Pro 26H2 (build 26300.10251) with an NVIDIA graphics card. Other Windows 11 versions and AMD or Intel graphics should work but have not been tested.
+
 ## Install
 
 Download `DisplayUnplug-Setup.exe` from Releases and run it. It installs for your account only and needs no administrator rights. To update, run a newer one: it closes the app, replaces it and keeps your settings.
