@@ -48,7 +48,7 @@ internal static class Screenshots
 
         foreach (var (theme, name) in new[] { (ThemeMode.Dark, "dark"), (ThemeMode.Light, "light") })
         {
-            Application.Current.ThemeMode = theme;
+            app.Change(s => s with { Theme = theme.Value });
             app.Accent.Set(theme == ThemeMode.Dark ? Blue : DarkBlue);
             await Save(window, folder, $"main-{name}");
             model.OpenSettingsCommand.Execute(null);

@@ -69,6 +69,7 @@ public sealed record AppSettings(
     bool CloseHintShown = false,
     string RescueShortcut = "Ctrl+Alt+Shift+F12",
     string Accent = "Windows",
+    string Theme = "Windows",
     int SchemaVersion = 2);
 
 [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]

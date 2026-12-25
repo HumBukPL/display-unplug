@@ -7,7 +7,21 @@ using DisplayUnplug.Services;
 
 namespace DisplayUnplug.ViewModels;
 
-internal sealed record AccentChoice(string Name, Brush Brush, bool IsSelected);
+internal sealed record AccentChoice(string Name, Brush Brush, bool IsSelected)
+{
+    /// <summary>Read by screen readers.</summary>
+    public override string ToString() => Name;
+}
+
+/// <summary>Not a record: equal items would hide the buttons from screen readers after a refresh.</summary>
+internal sealed class ThemeChoice(string name, bool isSelected)
+{
+    public string Name => name;
+
+    public bool IsSelected => isSelected;
+
+    public override string ToString() => Name;
+}
 
 internal sealed partial class SettingsViewModel(AppServices app) : ObservableObject
 {
@@ -64,6 +78,11 @@ internal sealed partial class SettingsViewModel(AppServices app) : ObservableObj
 
     public string RescueShortcut => app.Settings.RescueShortcut.Replace("+", " + ");
 
+    public string ThemeHint => app.Settings.Theme == AccentService.FollowWindows
+        ? "Follows the app mode in Windows" : $"{app.Settings.Theme}, only in DisplayUnplug";
+
+    public IReadOnlyList<ThemeChoice> Themes => AccentService.Themes.Select(t => new ThemeChoice(t, t == app.Settings.Theme)).ToList();
+
     public bool FollowsWindows => app.Settings.Accent == AccentService.FollowWindows;
 
     public string AccentHint => FollowsWindows ? "Follows Personalization > Colors in Windows" : $"{app.Settings.Accent}, only in DisplayUnplug";
@@ -78,6 +97,9 @@ internal sealed partial class SettingsViewModel(AppServices app) : ObservableObj
         _startWithWindows = !app.IsDemo && StartupService.IsEnabled;
         Notify();
     }
+
+    [RelayCommand]
+    private void ChooseTheme(string name) => Change(s => s with { Theme = name });
 
     [RelayCommand]
     private void ChooseAccent(string name) => Change(s => s with { Accent = name });

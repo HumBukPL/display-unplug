@@ -33,6 +33,7 @@ A TV or monitor that is connected but not in use still takes part in the desktop
 - See which sound output Windows uses with each configuration, and which displays support Dolby Vision.
 - A guard that keeps hidden displays hidden, also after sleep or a restart of the app.
 - Every bigger change goes back by itself after 15 seconds unless you confirm it.
+- Light and dark theme and an accent color, from Windows or your own choice.
 - No administrator rights, no driver, no network access.
 
 ## Requirements

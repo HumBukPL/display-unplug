@@ -50,7 +50,7 @@ public partial class App : Application
         HandleCrashes(app.Log);
         app.Log.Write(LogLevel.Info, "app", "Started", SystemInfo.Read(SettingsViewModel.Version));
         app.Load(app.Store.LoadSettings());
-        app.Accent.Apply(app.Settings.Accent);
+        app.Accent.Apply(app.Settings.Theme, app.Settings.Accent);
         app.Guard.Enabled = app.Settings.GuardEnabled;
         if (!demo) StartupService.UpdatePath();
 
@@ -127,7 +127,7 @@ public partial class App : Application
         {
             var turnedOn = app.Settings.GuardEnabled && !guard.Enabled;
             guard.Enabled = app.Settings.GuardEnabled;
-            app.Accent.Apply(app.Settings.Accent);
+            app.Accent.Apply(app.Settings.Theme, app.Settings.Accent);
             UpdateShortcuts(tellAboutConflicts: true);
             if (turnedOn) _ = guard.NotifyAsync(systemCause: true);
         };

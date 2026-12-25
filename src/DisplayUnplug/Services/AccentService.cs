@@ -6,10 +6,12 @@ namespace DisplayUnplug.Services;
 
 public sealed record Accent(string Name, Color Dark, Color Light);
 
-/// <summary>The only place that changes the accent color. By default the theme follows Windows.</summary>
+/// <summary>The only place that changes the theme and the accent color. By default both follow Windows.</summary>
 internal sealed class AccentService : IDisposable
 {
     public const string FollowWindows = "Windows";
+
+    public static IReadOnlyList<string> Themes { get; } = [FollowWindows, "Light", "Dark"];
 
     /// <summary>Each shade has a contrast of at least 4.5:1 with the text on it.</summary>
     public static IReadOnlyList<Accent> Presets { get; } =
@@ -42,7 +44,14 @@ internal sealed class AccentService : IDisposable
     /// <summary>The accent Windows uses, in the shade that fits the theme.</summary>
     public static Color WindowsAccent => IsDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
 
-    public void Apply(string name)
+    public void Apply(string theme, string accent)
+    {
+        var mode = theme switch { "Light" => ThemeMode.Light, "Dark" => ThemeMode.Dark, _ => ThemeMode.System };
+        if (_app.ThemeMode != mode) _app.ThemeMode = mode;
+        Apply(accent);
+    }
+
+    private void Apply(string name)
     {
         _name = name;
         foreach (var (key, _) in Brushes) _app.Resources.Remove(key);

@@ -63,6 +63,33 @@
         </Border>
         <Border Style="{StaticResource SettingsCard}">
           <DockPanel>
+            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Themes}" Focusable="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Height="32" Padding="12,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding Name, StringFormat={}{0} theme}"
+                          Command="{Binding DataContext.Settings.ChooseThemeCommand, ElementName=Root}" CommandParameter="{Binding Name}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Name}" />
+                      <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE73E;" Margin="8,0,0,0"
+                                 Visibility="{Binding IsSelected, Converter={StaticResource VisibleWhen}}" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="14" Text="Theme" />
+              <TextBlock Style="{StaticResource Secondary}" Text="{Binding ThemeHint}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource SettingsCard}">
+          <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <Button Command="{Binding ChooseAccentCommand}" CommandParameter="Windows" Height="32" Padding="12,0" Margin="0,0,8,0" AutomationProperties.Name="Use the Windows accent color">
                 <StackPanel Orientation="Horizontal">

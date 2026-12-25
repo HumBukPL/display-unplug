@@ -23,4 +23,16 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(settings, store.LoadSettings());
         Assert.False(store.WasReset);
     }
+
+    [Fact]
+    public void Settings_saved_before_themes_follow_Windows()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), """{ "Accent": "Purple", "SchemaVersion": 2 }""");
+        var settings = new Store(_folder).LoadSettings();
+        Assert.Equal(("Windows", "Purple"), (settings.Theme, settings.Accent));
+
+        new Store(_folder).Save(settings with { Theme = "Dark" });
+        Assert.Equal("Dark", new Store(_folder).LoadSettings().Theme);
+    }
 }
