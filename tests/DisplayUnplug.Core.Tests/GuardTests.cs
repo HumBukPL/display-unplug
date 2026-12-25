@@ -219,6 +219,78 @@ public sealed class GuardTests : IDisposable
         Assert.Empty(_desk.Asked);
     }
 
+    /// <summary>Windows brings back the layout it remembers for all four displays.</summary>
+    private void WindowsSwitchesToMonitors()
+    {
+        _desk.Api.SetActive(true, Desk.Left, Desk.Middle, Desk.Right);
+        _desk.Api.SetActive(false, Desk.Tv);
+    }
+
+    private async Task ConnectMiddleAsync()
+    {
+        _desk.Api.SetConnected(Desk.Middle, false);
+        await SystemEvent();
+        _desk.Api.SetConnected(Desk.Middle, true);
+        WindowsSwitchesToMonitors();
+        await SystemEvent();
+    }
+
+    [Fact]
+    public async Task A_hidden_monitor_that_makes_windows_switch_the_layout_does_not_replace_the_tv()
+    {
+        await _desk.OnlyTvAsync();
+        await ConnectMiddleAsync();
+        Assert.Equal([Desk.Tv], _desk.Active);
+        Assert.Equal([Desk.Left, Desk.Middle, Desk.Right], _desk.HiddenAgain.Order());
+
+        // Windows tries again without a new connection.
+        _desk.Clock.Advance(1);
+        WindowsSwitchesToMonitors();
+        await _desk.Guard.NotifyAsync(systemCause: false);
+        Assert.Equal([Desk.Tv], _desk.Active);
+        Assert.True(_desk.Known(Desk.Middle).Hidden);
+        Assert.False(_desk.Known(Desk.Tv).ActivatePending);
+        Assert.Empty(_desk.Accepted);
+        Assert.Empty(_desk.Asked);
+    }
+
+    [Fact]
+    public async Task The_tv_comes_back_after_an_unstable_monitor_calms_down()
+    {
+        await _desk.OnlyTvAsync();
+        for (var i = 0; i < 3; i++) await ConnectMiddleAsync();
+        Assert.Equal([Desk.Tv], _desk.Active);
+        await ConnectMiddleAsync();
+        Assert.DoesNotContain(Desk.Tv, _desk.Active);
+        _desk.Clock.Advance(2);
+        await Desk.Until(() => _desk.Active is [Desk.Tv]);
+    }
+
+    [Fact]
+    public async Task A_correction_keeps_the_refresh_rate_used_before()
+    {
+        _desk.Api.Adjust = (path, mode) => path == Desk.Tv ? mode with { Refresh = new(60000, 1000) } : mode;
+        await _desk.OnlyTvAsync();
+        _desk.Api.Adjust = (_, mode) => mode;
+
+        _desk.Api.SetActive(true, Desk.Middle, Desk.Tv);
+        Assert.Equal(120, _desk.Api.Read().Find(Desk.Tv)!.Mode!.Refresh.Hz);
+        await SystemEvent();
+        Assert.Equal([Desk.Tv], _desk.Active);
+        Assert.Equal(60, _desk.Api.Read().Find(Desk.Tv)!.Mode!.Refresh.Hz);
+    }
+
+    [Fact]
+    public async Task A_switch_made_by_the_user_is_not_undone()
+    {
+        await _desk.OnlyTvAsync();
+        _desk.Api.SetActive(true, Desk.Middle);
+        _desk.Api.SetActive(false, Desk.Tv);
+        await UserEvent();
+        await Desk.Settle();
+        Assert.Equal([Desk.Middle], _desk.Active);
+    }
+
     [Fact]
     public async Task A_display_the_user_turned_off_in_windows_stays_off()
     {

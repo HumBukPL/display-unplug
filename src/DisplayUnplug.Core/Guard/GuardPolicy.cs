@@ -58,9 +58,8 @@ public static class GuardPolicy
         if (input.AfterCrash && hiddenOn.Count > 0 && now.Displays.All(d => d.IsActive))
             return Accept(state, hiddenOn, "Everything was on after a crash");
 
-        // 2. Changes made by the user in Windows. A different set of connected displays is always a system cause.
-        var systemCause = input.SystemCause || before is null
-            || !before.Displays.Select(d => d.DevicePath).ToHashSet().SetEquals(now.Displays.Select(d => d.DevicePath));
+        // 2. Changes made by the user in Windows.
+        var systemCause = IsSystemCause(input);
         if (!systemCause)
         {
             var turnedOn = hiddenOn.Where(p => !before!.IsActive(p)).ToList();
@@ -69,16 +68,29 @@ public static class GuardPolicy
             if (turnedOn.Count >= 2 || repeated) return Accept(state, hiddenOn, "Turned on by the user");
         }
 
-        // 3. Displays that should be on and are back.
+        // 3. Windows remembers a layout for each set of connected displays. A new display can bring back one that turns on
+        // hidden displays and turns off the right ones. Those are still connected, so they count as back at once.
+        if (systemCause && hiddenOn.Count > 0)
+        {
+            state = state.Change(d => !d.Hidden && !d.ActivatePending && before?.IsActive(d.DevicePath) == true
+                && now.IsConnected(d.DevicePath) && !now.IsActive(d.DevicePath)
+                    ? d with { ActivatePending = true, LostAt = input.Time } : d);
+        }
+
+        // 4. Displays that should be on and are back.
         var returned = state.Displays.Where(d => d.ActivatePending && now.IsConnected(d.DevicePath)).ToList();
         if (returned.Count > 0) return DecideReturn(input, state, returned, hiddenOn, systemCause);
 
-        // 4. Hidden displays that turned on.
+        // 5. Hidden displays that turned on.
         if (hiddenOn.Count == 0) return Nothing(state, "Nothing to correct");
         var allowed = now.Active.Select(d => d.DevicePath).Except(hiddenOn).ToList();
         if (allowed.Count == 0) return Nothing(state, "Hiding would leave no picture");
         return Hide(input, state, allowed, hiddenOn, systemCause, "Hidden display turned on");
     }
+
+    /// <summary>A different set of connected displays is always a system cause.</summary>
+    private static bool IsSystemCause(GuardInput input) => input.SystemCause || input.Before is null
+        || !input.Before.Displays.Select(d => d.DevicePath).ToHashSet().SetEquals(input.Now.Displays.Select(d => d.DevicePath));
 
     private static GuardDecision DecideReturn(
         GuardInput input, DisplayState state, List<KnownDisplay> returned, List<string> hiddenOn, bool systemCause)
@@ -90,7 +102,7 @@ public static class GuardPolicy
         var wait = returned
             .Where(d => d.LostAt is not null)
             .Select(d => StableTime - (input.Time - input.ConnectedSince.GetValueOrDefault(d.DevicePath)))
-            .DefaultIfEmpty(TimeSpan.Zero).Max();
+            .Append(systemCause ? UnstableTime(input, hiddenOn) : TimeSpan.Zero).Max();
         if (wait > TimeSpan.Zero)
         {
             var intruders = hiddenOn.Except(input.Fallback).ToList();
@@ -128,17 +140,16 @@ public static class GuardPolicy
     private static GuardDecision Hide(
         GuardInput input, DisplayState state, List<string> keep, List<string> hide, bool systemCause, string reason)
     {
-        // A display that keeps reconnecting is hidden once its connection has calmed down.
-        if (systemCause)
-        {
-            var wait = hide
-                .Where(p => input.Corrections.Count(c => c.DevicePath == p && input.Time - c.Time <= RepeatWindow) >= MaxQuickCorrections)
-                .Select(p => StableTime - (input.Time - input.ConnectedSince.GetValueOrDefault(p)))
-                .DefaultIfEmpty(TimeSpan.Zero).Max();
-            if (wait > TimeSpan.Zero) return Nothing(state, "Connection is unstable") with { CheckAgainIn = wait };
-        }
+        if (systemCause && UnstableTime(input, hide) is var wait && wait > TimeSpan.Zero)
+            return Nothing(state, "Connection is unstable") with { CheckAgainIn = wait };
         return Correct(input, state, keep, hide, reason);
     }
+
+    /// <summary>A display that keeps reconnecting is hidden once its connection has calmed down.</summary>
+    private static TimeSpan UnstableTime(GuardInput input, List<string> hide) => hide
+        .Where(p => input.Corrections.Count(c => c.DevicePath == p && input.Time - c.Time <= RepeatWindow) >= MaxQuickCorrections)
+        .Select(p => StableTime - (input.Time - input.ConnectedSince.GetValueOrDefault(p)))
+        .DefaultIfEmpty(TimeSpan.Zero).Max();
 
     private static GuardDecision Correct(GuardInput input, DisplayState state, List<string> active, List<string> hide,
         string reason, IReadOnlySet<string>? useSaved = null)
@@ -148,7 +159,14 @@ public static class GuardPolicy
             : current is not null && active.Contains(current) ? current
             : active[0];
         var same = active.ToHashSet().SetEquals(input.Now.Active.Select(d => d.DevicePath)) && primary == current;
-        return new(state, same ? null : StateTracker.Goal(state, input.Now, active, primary, useSaved), reason, same ? [] : hide, []);
+        if (same) return Nothing(state, reason);
+
+        var goal = StateTracker.Goal(state, input.Now, active, primary, useSaved);
+
+        // Windows may also have changed the mode, e.g. to 60 Hz. Go back to the one used before.
+        if (IsSystemCause(input))
+            goal = goal with { Items = goal.Items.Select(i => input.Before?.Find(i.DevicePath)?.Mode is { } mode ? i with { Mode = mode } : i).ToList() };
+        return new(state, goal, reason, hide, []);
     }
 
     private static GuardDecision Accept(DisplayState state, List<string> displays, string reason) =>

@@ -57,7 +57,7 @@ internal sealed partial class TileViewModel(string devicePath) : ObservableObjec
         IsWaiting = known.ActivatePending && !IsConnected;
         DolbyVision = now?.DolbyVision ?? known.DolbyVision;
 
-        var state = IsPrimary ? "primary" : IsActive ? "active" : !IsConnected ? "not connected" : known.Hidden ? "hidden" : "turned off";
+        var state = IsPrimary ? "primary" : IsActive ? "active" : !IsConnected ? "not connected" : known.Hidden ? "hidden" : "not in use";
         Caption = IsActive ? $"{mode!.Width} x {mode.Height}" : char.ToUpper(state[0]) + state[1..];
         AccessibleName = $"Display {number}, {Name}, {state}";
 
