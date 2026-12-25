@@ -4,7 +4,7 @@
 
 **Turn monitors and TVs off in Windows 11 as if you had pulled the cable, and keep them off.**
 
-[![Latest release](https://img.shields.io/github/v/release/HumBukPL/display-unplug?label=release&color=0078d4)](https://github.com/HumBukPL/display-unplug/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/HumBukPL/display-unplug?label=release&color=0078d4&sort=semver)](https://github.com/HumBukPL/display-unplug/releases/latest)
 ![Windows 11](https://img.shields.io/badge/runs_on-Windows_11-5b8def)
 ![.NET 10 and WPF](https://img.shields.io/badge/made_with-.NET_10_·_WPF-b07cff)
 ![No administrator rights](https://img.shields.io/badge/admin_rights-not_needed-7fc98b)
