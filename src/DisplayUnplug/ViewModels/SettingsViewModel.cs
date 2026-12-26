@@ -18,9 +18,12 @@ internal sealed class ThemeChoice(string name, bool isSelected)
 {
     public string Name => name;
 
+    /// <summary>The saved name stays "Windows", so that older settings still work.</summary>
+    public string Label => name == AccentService.FollowWindows ? "System" : name;
+
     public bool IsSelected => isSelected;
 
-    public override string ToString() => Name;
+    public override string ToString() => Label;
 }
 
 internal sealed partial class SettingsViewModel(AppServices app) : ObservableObject

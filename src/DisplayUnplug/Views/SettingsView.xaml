@@ -71,10 +71,10 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Height="32" Padding="12,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding Name, StringFormat={}{0} theme}"
+                  <Button Height="32" Padding="12,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding Label, StringFormat={}{0} theme}"
                           Command="{Binding DataContext.Settings.ChooseThemeCommand, ElementName=Root}" CommandParameter="{Binding Name}">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Name}" />
+                      <TextBlock Text="{Binding Label}" />
                       <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE73E;" Margin="8,0,0,0"
                                  Visibility="{Binding IsSelected, Converter={StaticResource VisibleWhen}}" />
                     </StackPanel>
