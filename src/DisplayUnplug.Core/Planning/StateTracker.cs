@@ -10,7 +10,8 @@ public static class StateTracker
     /// <param name="renamed">Old and new device paths of displays found on another port.</param>
     public static DisplayState Merge(DisplayState state, DisplaySnapshot now, out IReadOnlyDictionary<string, string> renamed)
     {
-        var known = state.Displays.ToList();
+        // Earlier builds could remember a display without an identity.
+        var known = state.Displays.Where(d => d.DevicePath.Length > 0).ToList();
         var moved = new Dictionary<string, string>();
         foreach (var display in now.Displays)
         {

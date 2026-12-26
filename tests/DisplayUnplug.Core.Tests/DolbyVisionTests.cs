@@ -57,6 +57,14 @@ public class DolbyVisionTests
 public class OldStateTests
 {
     [Fact]
+    public void A_remembered_display_without_an_identity_is_removed()
+    {
+        var tv = new DisplayInfo("tv", "TV", "HDMI", null, null);
+        var state = new DisplayState([new KnownDisplay("tv", null, "TV", "HDMI", default), new KnownDisplay("", null, "TV", "HDMI", default)]);
+        Assert.Equal("tv", Assert.Single(StateTracker.Merge(state, new([tv]), out _).Displays).DevicePath);
+    }
+
+    [Fact]
     public void Files_from_the_first_version_still_load()
     {
         var folder = Path.Combine(Path.GetTempPath(), "DisplayUnplug.Tests", Guid.NewGuid().ToString("N"));

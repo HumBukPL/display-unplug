@@ -35,6 +35,13 @@ public class SnapshotBuilderTests
     }
 
     [Fact]
+    public void A_target_without_an_identity_is_skipped()
+    {
+        var displays = SnapshotBuilder.Build([Path(1), Path(2)], [], t => new TargetDetails(t.id == 2 ? "" : "path1", "TV", null)).Displays;
+        Assert.Equal("path1", Assert.Single(displays).DevicePath);
+    }
+
+    [Fact]
     public void An_active_path_wins_over_an_earlier_inactive_one()
     {
         var display = Assert.Single(Build([Path(1), Path(1, active: true, mode: 0)], SourceMode(0, 1920, 1080)));

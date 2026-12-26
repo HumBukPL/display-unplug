@@ -33,6 +33,9 @@ internal static class SnapshotBuilder
         foreach (var path in chosen.Values)
         {
             var details = getDetails(path.targetInfo);
+
+            // While a display connects, Windows may list it for a moment without its identity.
+            if (details.DevicePath.Length == 0) continue;
             displays.Add(new DisplayInfo(
                 details.DevicePath,
                 details.Name,
