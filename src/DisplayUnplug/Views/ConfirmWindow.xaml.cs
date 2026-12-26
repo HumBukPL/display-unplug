@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DisplayUnplug.Core;
 using DisplayUnplug.Services;
@@ -21,6 +23,8 @@ public partial class ConfirmWindow : Window
         _timer.Tick += (_, _) => ShowTime();
         ShowTime();
         _timer.Start();
+        var left = TimeLeft;
+        Bar.BeginAnimation(RangeBase.ValueProperty, new DoubleAnimation(left.TotalSeconds, 0, left));
         ContentRendered += (_, _) =>
         {
             if (_answered) return;
@@ -44,12 +48,12 @@ public partial class ConfirmWindow : Window
         base.OnClosing(e);
     }
 
+    private TimeSpan TimeLeft => _until - DateTimeOffset.UtcNow is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+
     private void ShowTime()
     {
-        var left = Math.Max(0, (_until - DateTimeOffset.UtcNow).TotalSeconds);
-        var seconds = (int)Math.Ceiling(left);
+        var seconds = (int)Math.Ceiling(TimeLeft.TotalSeconds);
         Seconds.Text = seconds == 1 ? "1 second" : $"{seconds} seconds";
-        Bar.Value = left;
     }
 
     private void OnKeep(object sender, RoutedEventArgs e)

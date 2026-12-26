@@ -8,7 +8,17 @@
     <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
       The previous layout comes back in <Run x:Name="Seconds" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />.
     </TextBlock>
-    <ProgressBar x:Name="Bar" Maximum="15" Height="4" Margin="0,18,0,24" />
+    <ProgressBar x:Name="Bar" Maximum="15" Height="4" Margin="0,18,0,24">
+      <ProgressBar.Template>
+        <!-- The default track is almost as bright as a gray accent. -->
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid>
+            <Rectangle x:Name="PART_Track" RadiusX="2" RadiusY="2" Opacity="0.25" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Rectangle x:Name="PART_Indicator" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+          </Grid>
+        </ControlTemplate>
+      </ProgressBar.Template>
+    </ProgressBar>
     <UniformGrid Columns="2" Margin="-4,0">
       <Button Content="Keep" IsDefault="True" Click="OnKeep" Style="{DynamicResource AccentButtonStyle}" HorizontalAlignment="Stretch" Height="32" Margin="4,0" />
       <Button Content="Revert" IsCancel="True" Click="OnRevert" HorizontalAlignment="Stretch" Height="32" Margin="4,0" />

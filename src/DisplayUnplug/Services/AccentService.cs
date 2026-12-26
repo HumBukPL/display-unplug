@@ -26,6 +26,7 @@ internal sealed class AccentService : IDisposable
         ("AccentFillColorDefaultBrush", 1), ("AccentFillColorSecondaryBrush", 0.9), ("AccentFillColorTertiaryBrush", 0.8),
         ("AccentTextFillColorPrimaryBrush", 1), ("AccentTextFillColorSecondaryBrush", 1), ("AccentTextFillColorTertiaryBrush", 0.9),
         ("AccentButtonBackground", 1), ("AccentButtonBackgroundPointerOver", 0.9), ("AccentButtonBackgroundPressed", 0.8),
+        ("ProgressBarForeground", 1),
     ];
 
     private readonly Application _app;
